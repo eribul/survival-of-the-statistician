@@ -37,3 +37,13 @@ The automated browser test covers replacement confirmation, manual name validati
 5. Print the public pack and evidence exhibits; inspect A4 pagination and cut guides.
 6. Test at phone, tablet and desktop widths, keyboard-only navigation and screen-reader announcements.
 7. Load once online, then test an offline reload on the HTTPS GitHub Pages origin.
+
+## Onboarding and guided-play update
+
+Automated (all run and passing in this workspace, 40 tests):
+- `tests/guided.test.js`: group planning, checklist progress, card-timing nudge, subset deck draws, sanitising of new state fields, complete scene and card-type content, six action cards, no methodology spoilers in public rulebook text.
+- `tests/journeys.test.js` (Chrome via CDP): teacher/rules/players/role-gate routes without a session; guided card draw and checklist persisting across reload; four-player setup; quick-start sheet prints on exactly one A4 page with no private banner.
+
+Manual checks performed with Playwright/Chrome: landing page and Prepare-the-game page on desktop and a 390px viewport (no horizontal overflow on teacher, rules, GM, players or quick-start pages after a table `white-space` fix); the guided scene across Acts III and V-VI (card draw, twist preparation and reveal, reload); print PDFs for the action cards (single-sided, cut guides), public pack (4 pages), full pack (about 40 pages), GM handbook (6), role sheet (3) and rulebook (about 10) inspected via PDF page counts and rendered images.
+
+Not tested: real printers, duplex printing (not offered), screen readers, keyboard-only walkthrough of every page, offline reload on HTTPS, deployed GitHub Pages site, multiple real classroom sessions. Not every phase scene was inspected visually on mobile.

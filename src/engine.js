@@ -10,6 +10,23 @@ export const PHASES = [
   { id: 'debrief', name: 'Debrief', minutes: 15, detail: 'Reflect on the question, information, patient priorities and unresolved uncertainty.' }
 ];
 
+// Alternative session lengths. Each plan has one entry per phase and adds up to its key.
+export const DURATION_PLANS = {
+  180: [15, 10, 35, 15, 15, 30, 20, 25, 15],
+  120: [10, 8, 25, 10, 5, 20, 15, 15, 12],
+  90: [8, 6, 18, 8, 5, 15, 10, 12, 8]
+};
+
+// Split a class into groups of four or five, preferring five. Returns null if that is impossible.
+export function planGroups(students) {
+  if (!Number.isInteger(students) || students < 4) return null;
+  for (let fours = 0; fours < 5; fours++) {
+    const rest = students - fours * 4;
+    if (rest >= 0 && rest % 5 === 0) return { fives: rest / 5, fours, groups: rest / 5 + fours };
+  }
+  return null;
+}
+
 const ALL_ROLES = ['professor', 'junior', 'statistician1', 'statistician2', 'patient'];
 const VALID_ROLES = [...ALL_ROLES, 'clinicians'];
 
@@ -36,10 +53,12 @@ export function assignRoles(names, random = Math.random) {
   return playerNames.map((player, i) => ({ player, role: roles[i] }));
 }
 
-export function createInitialState(scenarioId, playerCount = 5, now = Date.now()) {
+export function createInitialState(scenarioId, playerCount = 5, now = Date.now(), sessionMinutes = 180) {
+  const durations = DURATION_PLANS[sessionMinutes] || DURATION_PLANS[180];
   return {
     version: 1, scenarioId, playerCount, phaseIndex: 0,
-    remainingSeconds: PHASES[0].minutes * 60, phaseDurations: PHASES.map(phase => phase.minutes), status: 'ready', timerStartedAt: null,
+    remainingSeconds: durations[0] * 60, phaseDurations: [...durations], status: 'ready', timerStartedAt: null,
+    checklist: {}, preparedTwists: [], cardMark: null, currentCard: null,
     roles: [], dealtCards: [], decks: {
       behaviour: { remaining: [], cycle: 0 }, patient: { remaining: [], cycle: 0 }, twists: { remaining: [], cycle: 0 }
     }, twistCount: 0, notes: [], plan: {}, hintCount: 0, createdAt: now, updatedAt: now
@@ -84,6 +103,42 @@ export function updatePlan(state, key, value, now = Date.now()) {
   return { ...state, plan: { ...state.plan, [key]: String(value ?? '') }, updatedAt: now };
 }
 
+export const checklistKey = (phaseId, index) => `${phaseId}:${index}`;
+
+export function toggleChecklist(state, phaseId, index, now = Date.now()) {
+  const key = checklistKey(phaseId, index);
+  const checklist = { ...(state.checklist || {}) };
+  if (checklist[key]) delete checklist[key]; else checklist[key] = true;
+  return { ...state, checklist, updatedAt: now };
+}
+
+export function checklistProgress(state, phaseId, total) {
+  const done = Array.from({ length: total }, (_, i) => i).filter(i => state.checklist?.[checklistKey(phaseId, i)]).length;
+  return { done, total };
+}
+
+// Whole minutes of phase time since a behaviour or patient card was last dealt (or since the phase began).
+export function minutesSinceLastCard(state, now = Date.now()) {
+  const duration = (state.phaseDurations?.[state.phaseIndex] ?? PHASES[state.phaseIndex].minutes) * 60;
+  const elapsed = Math.max(0, duration - remainingSeconds(state, now));
+  const mark = state.cardMark && state.cardMark.phaseIndex === state.phaseIndex ? state.cardMark.elapsed : 0;
+  return Math.floor(Math.max(0, elapsed - mark) / 60);
+}
+
+export function markCardDealt(state, now = Date.now()) {
+  const duration = (state.phaseDurations?.[state.phaseIndex] ?? PHASES[state.phaseIndex].minutes) * 60;
+  return { ...state, cardMark: { phaseIndex: state.phaseIndex, elapsed: Math.max(0, duration - remainingSeconds(state, now)) }, updatedAt: now };
+}
+
+// Draw from a deck restricted to one kind of card without disturbing the other cards still in the deck.
+export function drawFromDeckSubset(cards, deck, predicate, random = Math.random) {
+  const subset = cards.filter(predicate);
+  const ids = new Set(subset.map(card => card.id));
+  const remaining = Array.isArray(deck?.remaining) ? deck.remaining : [];
+  const result = drawFromDeck(subset, { remaining: remaining.filter(id => ids.has(id)), cycle: deck?.cycle }, random);
+  return { card: result.card, deck: { cycle: result.deck.cycle, remaining: [...remaining.filter(id => !ids.has(id)), ...result.deck.remaining] } };
+}
+
 export function recordCard(state, deckName, card, now = Date.now()) {
   return { ...state, twistCount: deckName === 'twists' ? (state.twistCount || 0) + 1 : (state.twistCount || 0), dealtCards: [...state.dealtCards, { deck: deckName, cardId: card.id, title: card.title || card.prompt, dealtAt: new Date(now).toISOString(), revealed: true }], updatedAt: now };
 }
@@ -107,6 +162,11 @@ export function sanitiseSession(raw) {
       plan: parsed.plan && typeof parsed.plan === 'object' && !Array.isArray(parsed.plan) ? parsed.plan : {},
       decks: parsed.decks && typeof parsed.decks === 'object' ? parsed.decks : base.decks,
       phaseDurations: Array.isArray(parsed.phaseDurations) && parsed.phaseDurations.length === PHASES.length && parsed.phaseDurations.every(n => Number.isFinite(n) && n > 0 && n <= 240) ? parsed.phaseDurations.map(Math.floor) : base.phaseDurations,
+      checklist: parsed.checklist && typeof parsed.checklist === 'object' && !Array.isArray(parsed.checklist)
+        ? Object.fromEntries(Object.entries(parsed.checklist).filter(([key, value]) => value === true && /^[a-z0-9]+:\d+$/.test(key))) : {},
+      preparedTwists: Array.isArray(parsed.preparedTwists) ? parsed.preparedTwists.filter(id => typeof id === 'string').slice(0, 4) : [],
+      cardMark: parsed.cardMark && Number.isInteger(parsed.cardMark.phaseIndex) && Number.isFinite(parsed.cardMark.elapsed) ? { phaseIndex: parsed.cardMark.phaseIndex, elapsed: parsed.cardMark.elapsed } : null,
+      currentCard: parsed.currentCard && ['behaviour', 'patient', 'twists'].includes(parsed.currentCard.deck) && typeof parsed.currentCard.cardId === 'string' ? { deck: parsed.currentCard.deck, cardId: parsed.currentCard.cardId } : null,
       twistCount: Number.isInteger(parsed.twistCount) && parsed.twistCount >= 0 ? parsed.twistCount : base.twistCount,
       updatedAt: Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : Date.now()
     };

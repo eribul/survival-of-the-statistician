@@ -17,3 +17,12 @@ Dry British academic satire, playful rather than corporate or preachy. Clinician
 
 ## Delivery
 Implement a usable first version with the lung cancer scenario, then test and document. Make a branch/PR if appropriate to the environment. Explain any remaining limitations and how the owner enables GitHub Pages (main branch, root) if not already enabled. Do not introduce paid services without explicit approval.
+
+## Usability and guidance principles (added after the onboarding overhaul)
+- The game must largely teach itself. Acceptance test: a teacher hands out print-outs, shows a QR code and says "You have three hours. Everything you need is on the website."
+- Keep three user journeys separate: **Teacher** (`#teacher`, no session needed, print centre, answer key collapsed at the end), **Game master** (`#gm` handbook plus the guided "Current scene" tab in the console) and **Player** (`#rules`, `#players`, `#role/<id>` behind a tap-to-reveal gate). Never put private role content on public pages.
+- Guided play: every phase is a scene (objective, say-aloud lines, task checklist, action buttons, stall help, "before moving on"). Contextual buttons draw cards in place. Advanced tabs stay available but are secondary. Do not make scenes rigid.
+- Generic content (rulebook, card-type rules, scenes, teacher and GM guides) lives in `data/game.js`; scenario facts in `data/scenario.js` (`sceneExtras` add scenario-specific scene items). Renderers: `src/guide.js`, `src/scene.js`, `src/print.js`; wiring in `src/app.js`.
+- Information flow: clinicians get all core facts up front (no random draw may gate an essential fact); twists are genuinely new information; behaviour cards change behaviour only; clinicians never invent facts and say so when information is unavailable. Side quests are printed on role sheets and revealed at the debrief.
+- Public rulebook, quick-start and statistician materials must not reveal methodological challenges or the full plan checklist early. Keep the teacher key separate.
+- Role assignment text stays short and light-hearted; encourage nervous students to try the statistician role in one sentence, nothing more.
