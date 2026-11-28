@@ -1,0 +1,10 @@
+{
+  "name": "survival-of-the-statistician",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/app.js && node --check src/engine.js && node --check data/scenario.js && node --check sw.js && python3 tests/structure-check.py"
+  }
+}
