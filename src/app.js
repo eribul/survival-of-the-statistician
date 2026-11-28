@@ -1,6 +1,6 @@
 import { SCENARIO } from '../data/scenario.js';
 import {
-  PHASES, assignRoles, createInitialState, advancePhase, remainingSeconds,
+  PHASES, assignRoles, validatePlayerNames, createInitialState, advancePhase, remainingSeconds,
   toggleTimer, drawFromDeck, appendNote, updatePlan, recordCard, sanitiseSession, buildSessionExport
 } from './engine.js';
 
@@ -57,23 +57,63 @@ function renderManualRoles() {
 }
 function getAssignments(names) {
   if (selectedMode() === 'random') return assignRoles(names);
-  const assignments = names.map((player, i) => ({ player, role: $(`#manual-roles select[data-manual-player="${i}"]`)?.value }));
+  const playerNames = validatePlayerNames(names);
+  const assignments = playerNames.map((player, i) => ({ player, role: $(`#manual-roles select[data-manual-player="${i}"]`)?.value }));
   const unique = assignments.map(a => a.role);
   if (new Set(unique).size !== unique.length || unique.includes(undefined)) throw new Error('Choose each role exactly once.');
   const expected = names.length === 4 ? ['clinicians','statistician1','statistician2','patient'] : ['professor','junior','statistician1','statistician2','patient'];
   if (expected.some(role => !unique.includes(role))) throw new Error('Please assign every required role.');
   return assignments;
 }
+function clearSessionUI() {
+  activeDeck = null;
+  lastCard = null;
+  hintIndex = 0;
+  printRoleSelection = [];
+  $('#card-reveal').hidden = true;
+  $('#hint-text').textContent = 'Use a hint only when the discussion has stalled. One thoughtful prompt is usually enough.';
+  $('#quests-list').hidden = true;
+  $('#quests-hint').hidden = false;
+  $('#reveal-quests').hidden = false;
+  $('#glossary-search').value = '';
+  $('#note-category').value = '';
+  $('#note-text').value = '';
+  $('#reflection').value = '';
+  $('#save-reflection').textContent = 'Save reflection';
+}
+function saveNewSession(roles) {
+  state = createInitialState(SCENARIO.id, roles.length);
+  state.roles = roles;
+  state.phaseDurations = PHASES.map(p => p.minutes);
+  state.decks = { behaviour: { remaining: SCENARIO.behaviourCards.map(c => c.id), cycle: 1 }, patient: { remaining: SCENARIO.patientCards.map(c => c.id), cycle: 1 }, twists: { remaining: SCENARIO.twists.map(c => c.id), cycle: 1 } };
+  clearSessionUI();
+  persist();
+  setView('game');
+  switchPanel('overview');
+}
+function confirmAction({ title, message, confirmText, onConfirm }) {
+  const dialog = $('#confirm-dialog');
+  $('#dialog-title').textContent = title;
+  $('#dialog-message').textContent = message;
+  $('#dialog-confirm').textContent = confirmText;
+  dialog.returnValue = 'cancel';
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'confirm') onConfirm();
+  }, { once: true });
+  dialog.showModal();
+}
 function startSession() {
   const names = $$('#player-fields input').map(input => input.value.trim());
   try {
     const roles = getAssignments(names);
-    state = createInitialState(SCENARIO.id, names.length);
-    state.roles = roles;
-    state.phaseDurations = PHASES.map(p => p.minutes);
-    state.decks = { behaviour: { remaining: SCENARIO.behaviourCards.map(c => c.id), cycle: 1 }, patient: { remaining: SCENARIO.patientCards.map(c => c.id), cycle: 1 }, twists: { remaining: SCENARIO.twists.map(c => c.id), cycle: 1 } };
-    persist();
-    setView('game');
+    if (state || safeStorageGet()) {
+      confirmAction({
+        title: 'Replace the saved session?',
+        message: 'Starting a new session will replace the notes and analysis plan saved in this browser. Export them first if you need to keep them.',
+        confirmText: 'Replace session',
+        onConfirm: () => saveNewSession(roles)
+      });
+    } else saveNewSession(roles);
   } catch (error) { alert(error.message); }
 }
 function showResumeOption() {
@@ -145,7 +185,15 @@ function renderQuests() {
 }
 function renderHistory() {
   $('#history-count').textContent = `${state.dealtCards.length} cards`;
-  $('#card-history').innerHTML = state.dealtCards.slice().reverse().map(item => `<div class="history-item"><span class="history-tag">${esc(item.deck.toUpperCase())}</span><span>${esc(item.title)}<small>${new Date(item.dealtAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small></span></div>`).join('') || '<p class="empty-state">No cards dealt yet. The deck is waiting patiently.</p>';
+  const decks = { behaviour: SCENARIO.behaviourCards, patient: SCENARIO.patientCards, twists: SCENARIO.twists };
+  $('#card-history').innerHTML = state.dealtCards.slice().reverse().map(item => {
+    const card = decks[item.deck]?.find(candidate => candidate.id === item.cardId);
+    const source = item.deck === 'behaviour' ? card?.source : item.deck === 'patient' ? 'Patient representative' : 'Public twist';
+    const content = card
+      ? `<p class="small-muted">${esc(source)}</p><p>${esc(card.prompt)}</p>${card.move ? `<p><strong>How to play:</strong> ${esc(card.move)}</p>` : ''}`
+      : '<p>Details for this saved card are unavailable.</p>';
+    return `<details class="history-item"><summary><span class="history-tag">${esc(item.deck.toUpperCase())}</span><span>${esc(item.title)}<small>${new Date(item.dealtAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small></span></summary><div class="history-detail">${content}</div></details>`;
+  }).join('') || '<p class="empty-state">No cards dealt yet. The deck is waiting patiently.</p>';
 }
 function renderExhibits() {
   $('#exhibit-list').innerHTML = SCENARIO.exhibits.map(exhibit => `<article class="exhibit-card"><span class="section-index">${esc(exhibit.id.toUpperCase())}</span><h3>${esc(exhibit.title)}</h3><p>${esc(exhibit.intro)}</p><div class="table-wrap"><table><thead><tr>${exhibit.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${exhibit.rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></article>`).join('');
@@ -158,6 +206,8 @@ function renderDebrief() {
   $('#teacher-key').innerHTML = SCENARIO.teacherKey.map(item => `<li>${esc(item)}</li>`).join('');
 }
 function renderGame() {
+  $('#public-brief').textContent = SCENARIO.publicBrief;
+  $('#fiction-note').textContent = SCENARIO.fictionalNotice;
   renderPhases(); renderTimer(); renderStats(); $('#twist-count').textContent = `${SCENARIO.twists.length} CARDS · ${state.twistCount || 0}/2 INTRODUCED`; renderNotes(); renderRoles(); renderGlossary($('#glossary-search')?.value || ''); renderQuests(); renderHistory(); renderExhibits(); renderPlan(); renderDebrief();
   if (state.plan.reflection) $('#reflection').value = state.plan.reflection;
   if (!timerInterval) timerInterval = window.setInterval(() => { if (state?.status === 'running') { renderTimer(); renderStats(); if (Date.now() - (state.lastPersistAt || 0) > 5000) { state.lastPersistAt = Date.now(); persist(); } } }, 1000);
@@ -238,12 +288,19 @@ function printPrivate() {
   showPrintPreview(pages, 'Private handbook preview');
 }
 function resetSession() {
-  const dialog = $('#confirm-dialog');
-  $('#dialog-title').textContent = 'Reset this session?';
-  $('#dialog-message').textContent = 'This permanently removes the saved session from this browser. Export your notes first if you need to keep them.';
-  $('#dialog-confirm').textContent = 'Reset session';
-  dialog.showModal();
-  dialog.addEventListener('close', () => { if (dialog.returnValue === 'confirm') { try { localStorage.removeItem(STORAGE_KEY); } catch {} state = null; if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } showResumeOption(); setView('home'); } }, { once: true });
+  confirmAction({
+    title: 'Reset this session?',
+    message: 'This permanently removes the saved session from this browser. Export your notes first if you need to keep them.',
+    confirmText: 'Reset session',
+    onConfirm: () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      state = null;
+      clearSessionUI();
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      showResumeOption();
+      setView('home');
+    }
+  });
 }
 function addNote(event) {
   event.preventDefault();
