@@ -88,7 +88,7 @@ npm test
 npm run check
 ```
 
-The test suite covers the session schedule, four/five-player assignments, invalid names, phase progression, timer pause/resume, deck exhaustion and cycling, note immutability, Markdown export, damaged local-storage recovery, deck inventory and scenario content. The static structure check verifies unique HTML IDs, local asset paths and app selectors.
+The test suite covers the session schedule, four/five-player assignments, invalid names in random and manual modes, phase progression, timer pause/resume, deck exhaustion and cycling, note immutability, Markdown export including final reflections, damaged local-storage recovery, app-scoped service-worker cache cleanup, safe session replacement/reset, UI state reset, recoverable card details, the scenario brief and print-to-PDF output. The static structure check verifies unique HTML IDs, local asset paths and app selectors.
 
 Local browser smoke checks verified page loading, five-player setup, phase progression, private role panel navigation, saved-session recovery after reload, and four-player role allocation. At a 390px viewport there was no horizontal page overflow, and the browser console reported no errors. `tests/print-preview.test.js` checks print previews and generates PDFs using Chrome when Chrome and Node's WebSocket API are available (otherwise it skips). Printer output, keyboard-only and screen-reader use, and offline reload on an HTTPS deployment still need manual verification.
 

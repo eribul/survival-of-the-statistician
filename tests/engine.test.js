@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PHASES, assignRoles, createInitialState, advancePhase, remainingSeconds,
+  PHASES, assignRoles, validatePlayerNames, createInitialState, advancePhase, remainingSeconds,
   toggleTimer, drawFromDeck, appendNote, recordCard, buildSessionExport, sanitiseSession
 } from '../src/engine.js';
 import { SCENARIO } from '../data/scenario.js';
@@ -106,6 +106,12 @@ test('role assignment rejects case-insensitive duplicate names', () => {
   assert.throws(() => assignRoles(['Alex', 'alex', 'Taylor', 'Morgan']), /unique/i);
 });
 
+test('shared player-name validation trims names and rejects invalid manual assignments', () => {
+  assert.deepEqual(validatePlayerNames([' Alex ', 'Sam', 'Taylor', 'Morgan']), ['Alex', 'Sam', 'Taylor', 'Morgan']);
+  assert.throws(() => validatePlayerNames(['Alex', ' ', 'Taylor', 'Morgan']), /name/i);
+  assert.throws(() => validatePlayerNames(['Alex', 'alex', 'Taylor', 'Morgan']), /unique/i);
+});
+
 test('deck draws each card once per cycle and increments cycle only after exhaustion', () => {
   const cards = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
   let deck = { remaining: ['a', 'b', 'c'], cycle: 4 };
@@ -144,4 +150,23 @@ test('tracks public twist introductions separately from other card draws', () =>
   assert.equal(state.twistCount, 0);
   state = recordCard(state, 'twists', { id: 't01', title: 'New evidence' });
   assert.equal(state.twistCount, 1);
+});
+
+test('includes the saved final reflection in the session export', () => {
+  const state = { ...createInitialState(SCENARIO.id, 5), plan: { reflection: 'Time zero changed the question.' } };
+  assert.match(buildSessionExport(state, SCENARIO), /## Final reflection\nTime zero changed the question\./);
+});
+
+test('exports recovered notes and plan when the reflection is not a string', () => {
+  const [key, label] = SCENARIO.finalPlanFields[0];
+  for (const reflection of [42, false, null, {}, []]) {
+    const state = sanitiseSession(JSON.stringify({
+      plan: { [key]: 'A recoverable plan', reflection },
+      notes: [{ category: 'Discussion', text: 'A recoverable note', createdAt: '2026-01-01' }]
+    }));
+    const exported = buildSessionExport(state, SCENARIO);
+    assert.ok(exported.includes(`### ${label}\nA recoverable plan`));
+    assert.match(exported, /A recoverable note/);
+    assert.doesNotMatch(exported, /## Final reflection/);
+  }
 });

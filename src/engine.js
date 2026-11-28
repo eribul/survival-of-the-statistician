@@ -13,22 +13,27 @@ export const PHASES = [
 const ALL_ROLES = ['professor', 'junior', 'statistician1', 'statistician2', 'patient'];
 const VALID_ROLES = [...ALL_ROLES, 'clinicians'];
 
-export function assignRoles(names, random = Math.random) {
+export function validatePlayerNames(names) {
   if (!Array.isArray(names) || ![4, 5].includes(names.length)) throw new Error('Please enter four or five players.');
   if (names.some(name => typeof name !== 'string' || !name.trim())) throw new Error('Every player needs a name.');
   if (new Set(names.map(n => n.trim().toLowerCase())).size !== names.length) throw new Error('Player names must be unique.');
+  return names.map(name => name.trim());
+}
+
+export function assignRoles(names, random = Math.random) {
+  const playerNames = validatePlayerNames(names);
   const shuffled = [...ALL_ROLES];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  if (names.length === 5) return names.map((player, i) => ({ player: player.trim(), role: shuffled[i] }));
+  if (playerNames.length === 5) return playerNames.map((player, i) => ({ player, role: shuffled[i] }));
   const roles = ['statistician1', 'statistician2', 'patient', 'clinicians'];
   for (let i = roles.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [roles[i], roles[j]] = [roles[j], roles[i]];
   }
-  return names.map((player, i) => ({ player: player.trim(), role: roles[i] }));
+  return playerNames.map((player, i) => ({ player, role: roles[i] }));
 }
 
 export function createInitialState(scenarioId, playerCount = 5, now = Date.now()) {
@@ -117,6 +122,7 @@ export function buildSessionExport(state, scenario) {
     ...state.roles.map(r => `- ${r.player}: ${r.role}`), '', '## Analysis plan'
   ];
   for (const [key, label] of (scenario?.finalPlanFields || []).map(f => [f[0], f[1]])) lines.push(`### ${label}\n${state.plan?.[key] || '_Not completed_'}`);
+  if (typeof state.plan?.reflection === 'string' && state.plan.reflection.trim()) lines.push('', '## Final reflection', state.plan.reflection.trim());
   lines.push('', '## Session notes');
   if (state.notes.length) for (const note of state.notes) lines.push(`- **${note.category}** (${note.createdAt}): ${note.text}`);
   else lines.push('_No notes recorded._');
