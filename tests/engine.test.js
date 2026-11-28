@@ -156,3 +156,17 @@ test('includes the saved final reflection in the session export', () => {
   const state = { ...createInitialState(SCENARIO.id, 5), plan: { reflection: 'Time zero changed the question.' } };
   assert.match(buildSessionExport(state, SCENARIO), /## Final reflection\nTime zero changed the question\./);
 });
+
+test('exports recovered notes and plan when the reflection is not a string', () => {
+  const [key, label] = SCENARIO.finalPlanFields[0];
+  for (const reflection of [42, false, null, {}, []]) {
+    const state = sanitiseSession(JSON.stringify({
+      plan: { [key]: 'A recoverable plan', reflection },
+      notes: [{ category: 'Discussion', text: 'A recoverable note', createdAt: '2026-01-01' }]
+    }));
+    const exported = buildSessionExport(state, SCENARIO);
+    assert.ok(exported.includes(`### ${label}\nA recoverable plan`));
+    assert.match(exported, /A recoverable note/);
+    assert.doesNotMatch(exported, /## Final reflection/);
+  }
+});

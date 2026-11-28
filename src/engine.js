@@ -122,7 +122,7 @@ export function buildSessionExport(state, scenario) {
     ...state.roles.map(r => `- ${r.player}: ${r.role}`), '', '## Analysis plan'
   ];
   for (const [key, label] of (scenario?.finalPlanFields || []).map(f => [f[0], f[1]])) lines.push(`### ${label}\n${state.plan?.[key] || '_Not completed_'}`);
-  if (state.plan?.reflection?.trim()) lines.push('', '## Final reflection', state.plan.reflection.trim());
+  if (typeof state.plan?.reflection === 'string' && state.plan.reflection.trim()) lines.push('', '## Final reflection', state.plan.reflection.trim());
   lines.push('', '## Session notes');
   if (state.notes.length) for (const note of state.notes) lines.push(`- **${note.category}** (${note.createdAt}): ${note.text}`);
   else lines.push('_No notes recorded._');
