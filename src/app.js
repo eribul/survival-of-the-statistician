@@ -25,6 +25,8 @@ function setView(name) {
   $('#home-view').hidden = name !== 'home';
   $('#setup-view').hidden = name !== 'setup';
   $('#game-view').hidden = name !== 'game';
+  $('#print-root').hidden = name !== 'print';
+  if (name !== 'print') $('#print-content').innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (name === 'game') renderGame();
 }
@@ -207,16 +209,22 @@ function downloadText(text, filename, mime = 'text/markdown') {
 }
 function exportSession() { downloadText(buildSessionExport(state, SCENARIO), 'survival-of-the-statistician-session.md'); }
 function printPage(content, title) { return `<article class="print-page"><div class="print-kicker">Survival of the Statistician · The assumptions might not survive</div>${content}<div class="page-footer">FICTIONAL TEACHING MATERIAL · NOT FOR CLINICAL USE · ${esc(title)}</div></article>`; }
+function showPrintPreview(content, title) {
+  $('#print-content').innerHTML = content;
+  $('#print-preview-title').textContent = title;
+  setView('print');
+  $('#print-preview-title').focus();
+}
 function printPublic() {
   const actionCards = SCENARIO.actionCards.map(c => `<div class="cut-card"><span class="print-kicker">STATISTICIAN ACTION</span><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div>`).join('');
   const glossary = SCENARIO.glossary.map(g => `<div class="print-fact"><strong>${esc(g.term)}</strong>${esc(g.meaning)}</div>`).join('');
   const plan = SCENARIO.finalPlanFields.map(([key,label,help]) => `<h3>${esc(label)}</h3><p>${esc(help)}</p><div class="plan-lines"></div><div class="plan-lines"></div>`).join('');
-  $('#print-root').innerHTML = printPage(`<h1>The Miracle Cancer Treatment</h1><p>${esc(SCENARIO.publicBrief)}</p><div class="print-notice">${esc(SCENARIO.fictionalNotice)}</div><h2>Statistician action cards</h2><div class="cut-card-grid">${actionCards}</div>`, 'PUBLIC CASE + ACTION CARDS') + printPage(`<h1>Clinical glossary</h1>${glossary}`, 'GLOSSARY') + printPage(`<h1>Consultation record</h1><p>Group: ____________________ &nbsp; Date: ____________________</p>${plan}`, 'ANALYSIS PLAN');
-  window.print();
+  const pages = printPage(`<h1>The Miracle Cancer Treatment</h1><p>${esc(SCENARIO.publicBrief)}</p><div class="print-notice">${esc(SCENARIO.fictionalNotice)}</div><h2>Statistician action cards</h2><div class="cut-card-grid">${actionCards}</div>`, 'PUBLIC CASE + ACTION CARDS') + printPage(`<h1>Clinical glossary</h1>${glossary}`, 'GLOSSARY') + printPage(`<h1>Consultation record</h1><p>Group: ____________________ &nbsp; Date: ____________________</p>${plan}`, 'ANALYSIS PLAN');
+  showPrintPreview(pages, 'Public pack preview');
 }
 function printExhibits() {
   const pages = SCENARIO.exhibits.map(ex => printPage(`<h1>${esc(ex.title)}</h1><p>${esc(ex.intro)}</p><table><thead><tr>${ex.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${ex.rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`, ex.title)).join('');
-  $('#print-root').innerHTML = pages; window.print();
+  showPrintPreview(pages, 'Evidence pack preview');
 }
 function printPrivate() {
   const selected = $$('#print-role-select input:checked').map(x => Number(x.value));
@@ -227,7 +235,7 @@ function printPrivate() {
     const factHtml = facts.map(f => `<div class="print-fact"><strong>${esc(f.title)}</strong><p><b>Say:</b> ${esc(f.say)}</p><p><b>What it means:</b> ${esc(f.meaning)}</p><p><b>What you know:</b> ${esc(f.know)}</p><small>Reveal when: ${esc(f.reveal)}</small></div>`).join('');
     return printPage(`<div class="role-private-banner">PRIVATE HANDBOOK · FOR ${esc(a.player.toUpperCase())} ONLY</div><h1>${esc(role.name)}</h1><h2>${esc(role.subtitle)}</h2><p><b>Your aim:</b> ${esc(role.aim)}</p><p><b>Opening line:</b> ${esc(role.voice)}</p><h2>Your briefing</h2><p>${esc(role.brief)}</p><p><b>Private context:</b> ${esc(role.private)}</p><p><b>How to play:</b> ${esc(role.disclose)}</p><h2>Your facts</h2>${factHtml}<div class="print-notice">Keep this sheet private until a relevant question is asked. Be honest. If you do not know, say so.</div>`, `PRIVATE HANDBOOK · ${role.name}`);
   }).join('');
-  $('#print-root').innerHTML = pages; window.print();
+  showPrintPreview(pages, 'Private handbook preview');
 }
 function resetSession() {
   const dialog = $('#confirm-dialog');
@@ -295,7 +303,11 @@ $('#save-reflection').addEventListener('click', () => { persist(); $('#save-refl
 $('#print-public').addEventListener('click', printPublic);
 $('#print-private').addEventListener('click', printPrivate);
 $('#print-exhibits').addEventListener('click', printExhibits);
-window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; });
+$('#print-now').addEventListener('click', () => window.print());
+$('#close-print-preview').addEventListener('click', () => {
+  setView('game');
+  $('#print-public').focus();
+});
 
 // Session restore, offline support and connection state
 showResumeOption();

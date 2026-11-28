@@ -69,7 +69,7 @@ The Print panel can create A4 packs for:
 - Selected private role handbooks. No private handbooks are included by default; select each recipient deliberately before printing.
 - Synthetic evidence exhibits.
 
-Use the browser print dialogue and ordinary A4 paper. Cards include dashed cut guides. The pack uses single-sided pages; duplex alignment is not required. Private handbooks should be printed separately and handed to their recipient.
+Choose a pack to open its preview, then select **Print or save as PDF**. In the browser's print dialogue, select your printer or **Save as PDF**; the exact wording depends on your browser. The preview stays available if the dialogue is cancelled. Close it when finished, especially for private material. Use A4 paper; cards include dashed cut guides. The pack uses single-sided pages; duplex alignment is not required. Private handbooks should be printed separately and handed to their recipient.
 
 ## Pedagogical content
 
@@ -90,7 +90,7 @@ npm run check
 
 The test suite covers the session schedule, four/five-player assignments, invalid names, phase progression, timer pause/resume, deck exhaustion and cycling, note immutability, Markdown export, damaged local-storage recovery, deck inventory and scenario content. The static structure check verifies unique HTML IDs, local asset paths and app selectors.
 
-Local browser smoke checks verified page loading, five-player setup, phase progression, private role panel navigation, saved-session recovery after reload, and four-player role allocation. At a 390px viewport there was no horizontal page overflow, and the browser console reported no errors. Print-dialogue output, keyboard-only and screen-reader use, and offline reload on an HTTPS deployment still need manual verification.
+Local browser smoke checks verified page loading, five-player setup, phase progression, private role panel navigation, saved-session recovery after reload, and four-player role allocation. At a 390px viewport there was no horizontal page overflow, and the browser console reported no errors. `tests/print-preview.test.js` checks print previews and generates PDFs using Chrome when Chrome and Node's WebSocket API are available (otherwise it skips). Printer output, keyboard-only and screen-reader use, and offline reload on an HTTPS deployment still need manual verification.
 
 ## Project files
 

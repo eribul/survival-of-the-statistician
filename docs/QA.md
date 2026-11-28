@@ -4,9 +4,9 @@
 
 Last checked in the implementation workspace:
 
-- `npm test` — 22 tests passed, 0 failed.
+- `npm test` — 23 tests passed, 0 failed, including the Chrome print-preview test.
 - `npm run check` — JavaScript syntax checks passed for the app, engine, scenario and service worker; static structure check passed.
-- Static structure check: 94 unique HTML IDs, all 80 literal app ID selectors resolve, both local linked assets exist, 38 static buttons have visible text or accessible names, and CSS does not fetch external assets.
+- Static structure check: 98 unique HTML IDs, all 84 literal app ID selectors resolve, both local linked assets exist, 40 static buttons have visible text or accessible names, and CSS does not fetch external assets.
 
 The automated engine and scenario tests cover:
 
@@ -27,7 +27,7 @@ Local browser smoke checks verified:
 - Four-player setup retains the combined clinician role, both statisticians and the patient representative / GM.
 - At a 390px viewport, the page has no horizontal overflow.
 
-Print-dialogue output, keyboard-only and screen-reader use, and service-worker offline reload still need manual verification. After publishing to GitHub Pages, test on an actual browser:
+The automated browser test generates PDFs for public, selected private and evidence packs, checks their print-media visibility, and verifies that the preview remains after `afterprint` and that private material is cleared when closed. The test skips if Chrome or Node's WebSocket API is unavailable. Actual printer output, keyboard-only and screen-reader use, and service-worker offline reload still need manual verification. After publishing to GitHub Pages, test on an actual browser:
 
 1. Create both four- and five-player sessions using random and manual assignments.
 2. Start, pause, adjust and resume the timer; reload while running and confirm the remaining time is correct.
