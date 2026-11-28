@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sots-shell-v1';
+const CACHE_NAME = 'sots-shell-v2';
 const APP_SHELL = [
   './', './index.html', './src/styles.css', './src/app.js', './src/engine.js', './data/scenario.js'
 ];
