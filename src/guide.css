@@ -133,6 +133,21 @@ a.entry-card:hover,a.entry-card:focus-visible{transform:translateY(-2px);outline
 .scene-note-form{display:flex;gap:8px;flex-wrap:wrap}.scene-note-form input{flex:1;min-width:180px;padding:9px;font-size:16px}
 .scene-note-form .button{width:auto}
 .scene-exhibit{margin:8px 0}
+.prepared-twist summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;min-height:36px;padding:4px 0}
+.prepared-twist summary .reveal-hint{font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--coral);margin-left:auto}
+.prepared-twist-body{padding:8px 0 0;border-top:1px dashed var(--line);margin-top:6px}
+.prepared-twist-body p{margin:6px 0}
+/* Public presentation: the only view that should face the table */
+.scene-stage{border:3px solid var(--ink);background:var(--white);padding:22px 24px}
+.stage-kicker{font:700 11px var(--mono);letter-spacing:.1em;color:var(--teal);margin:0}
+.stage-head h3{font:500 26px var(--serif);margin:4px 0 6px}
+.stage-card{border:2px solid var(--ink);background:var(--paper);padding:18px;margin:16px 0}
+.stage-label{font:700 11px var(--mono);letter-spacing:.08em;color:var(--muted);margin:0}
+.stage-card h3{font:500 clamp(22px,3.4vw,32px) var(--serif);text-transform:none;letter-spacing:0;margin:8px 0 0}
+.stage-body{font-size:18px;line-height:1.55;margin:10px 0 0}
+.stage-exhibits h3{font:500 22px var(--serif);margin:18px 0 8px}
+.stage-exhibits .scene-exhibit summary{font-weight:700}
+.stage-actions{margin-top:18px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 /* Quick-start sheet (screen + print) */

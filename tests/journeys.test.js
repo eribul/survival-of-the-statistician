@@ -68,3 +68,48 @@ test('print pack: quick-start fits one A4 page and public pack has no private ba
   await call('Emulation.setEmulatedMedia', { media: '' });
   assert.equal(await evaluate("document.querySelector('#print-content').textContent.includes('PRIVATE HANDBOOK')"), false);
 });
+
+test('hiding a card clears both interfaces, survives reload, and the public stage stays public', opts, async t => {
+  const { evaluate, load, delay } = await openApp(t);
+  await load('');
+  await evaluate("document.querySelector('#new-game-button').click()");
+  await evaluate("document.querySelector('#create-session').click()");
+  await delay(100);
+
+  // Drawn from the advanced deck: hiding there must also clear the guided scene.
+  await evaluate("document.querySelector('#draw-behaviour').click()");
+  await delay(100);
+  assert.equal(await evaluate("document.querySelector('#card-reveal').hidden"), false);
+  assert.equal(await evaluate("!!document.querySelector('.scene-card')"), true);
+  await evaluate("document.querySelector('#hide-card').click()");
+  await delay(100);
+  assert.equal(await evaluate("document.querySelector('#card-reveal').hidden"), true);
+  assert.equal(await evaluate("!!document.querySelector('.scene-card')"), false, 'guided scene must not keep a hidden card');
+  await load('#game');
+  await delay(300);
+  assert.equal(await evaluate("!!document.querySelector('.scene-card')"), false, 'a hidden card must stay hidden after reload');
+
+  // Drawn from the advanced deck but hidden from the guided scene: the advanced reveal must close too.
+  for (let i = 0; i < 2; i++) { await evaluate("document.querySelector('[data-action=\"next\"]').click()"); await delay(100); }
+  await evaluate("document.querySelector('#draw-patient').click()");
+  await delay(100);
+  assert.equal(await evaluate("document.querySelector('#card-reveal').hidden"), false);
+  assert.equal(await evaluate("!!document.querySelector('.scene-card')"), true, 'the guided scene shows the same card');
+  await evaluate("document.querySelector('.scene-card [data-action=\"hide-card\"]').click()");
+  await delay(100);
+  assert.equal(await evaluate("document.querySelector('#card-reveal').hidden"), true, 'guided hide must close the advanced reveal');
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('sots-session-v1')).currentCard"), null);
+
+  // Turning the console towards the group shows public material only.
+  await evaluate("document.querySelector('#draw-patient').click()");
+  await delay(100);
+  await evaluate("document.querySelector('.scene-card [data-action=\"present\"]').click()");
+  await delay(100);
+  assert.equal(await evaluate("!!document.querySelector('.scene-stage')"), true);
+  assert.equal(await evaluate("!!document.querySelector('.scene-say')"), false, 'game-master guidance must leave the screen');
+  assert.equal(await evaluate("/GAME MASTER ONLY|Reveal privately|If things go quiet/.test(document.querySelector('#scene-root').textContent)"), false);
+  await evaluate("document.querySelector('[data-action=\"present-close\"]').click()");
+  await delay(100);
+  assert.equal(await evaluate("!!document.querySelector('.scene-stage')"), false);
+  assert.equal(await evaluate("!!document.querySelector('.scene-say')"), true);
+});

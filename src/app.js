@@ -2,8 +2,8 @@ import { SCENARIO } from '../data/scenario.js';
 import { GAME } from '../data/game.js';
 import {
   PHASES, DURATION_PLANS, planGroups, assignRoles, validatePlayerNames, createInitialState, remainingSeconds,
-  toggleTimer, drawFromDeck, drawFromDeckSubset, appendNote, updatePlan, recordCard, sanitiseSession, buildSessionExport,
-  toggleChecklist, checklistProgress, markCardDealt
+  toggleTimer, adjustPhaseClock, resetPhaseClock, playingSeconds, drawFromDeck, drawFromDeckSubset, appendNote, updatePlan,
+  recordCard, sanitiseSession, buildSessionExport, toggleChecklist, checklistProgress, markCardDealt
 } from './engine.js';
 import { renderScene, renderCardReveal, cardView, sceneNudge, mergedScene, glossaryItems } from './scene.js';
 import { renderDocument, renderQuickStart, renderRoleSheet } from './guide.js';
@@ -24,7 +24,7 @@ let hintIndex = 0;
 let printRoleSelection = [];
 let viewBeforePrint = 'home';
 let focusBeforePrint = null;
-let ui = { open: {}, hintText: '', hintIndex: 0, planOpen: false };
+let ui = { open: {}, hintText: '', hintIndex: 0, planOpen: false, present: false };
 const DOC_ROUTES = ['rules', 'quickstart', 'teacher', 'gm', 'players'];
 const ROLE_IDS = ['professor', 'junior', 'clinicians', 'statistician1', 'statistician2', 'patient'];
 const ctx = (extra = {}) => ({ game: GAME, scenario: SCENARIO, mode: 'screen', durations: state?.phaseDurations || DURATION_PLANS[180], ...extra });
@@ -89,7 +89,7 @@ function clearSessionUI() {
   lastCard = null;
   hintIndex = 0;
   printRoleSelection = [];
-  ui = { open: {}, hintText: '', hintIndex: 0, planOpen: false };
+  ui = { open: {}, hintText: '', hintIndex: 0, planOpen: false, present: false };
   $('#card-reveal').hidden = true;
   $('#hint-text').textContent = 'Use a hint only when the discussion has stalled. One thoughtful prompt is usually enough.';
   $('#quests-list').hidden = true;
@@ -164,7 +164,7 @@ function renderTimer() {
   const fraction = duration > 0 ? Math.max(0, Math.min(1, seconds / duration)) : 0;
   $('#ring-progress').style.strokeDashoffset = String(440 * (1 - fraction));
   $('#timer-ring').setAttribute('aria-label', `${m} minutes and ${s} seconds remaining`);
-  if (seconds === 0 && state.status === 'running') { state.status = 'paused'; state.remainingSeconds = 0; state.timerStartedAt = null; persist(); $('#timer-toggle').textContent = 'Start timer'; }
+  if (seconds === 0 && state.status === 'running') { state = { ...state, status: 'paused', remainingSeconds: 0, timerStartedAt: null, phasePlayingSeconds: playingSeconds(state) }; persist(); $('#timer-toggle').textContent = 'Start timer'; }
 }
 function renderStats() {
   if (!state) return;
@@ -202,11 +202,16 @@ function renderQuests() {
 function renderHistory() {
   $('#history-count').textContent = `${state.dealtCards.length} cards`;
   const decks = { behaviour: SCENARIO.behaviourCards, patient: SCENARIO.patientCards, twists: SCENARIO.twists };
+  const legacy = { behaviour: [], patient: [], twists: SCENARIO.legacyTwists || [] };
   $('#card-history').innerHTML = state.dealtCards.slice().reverse().map(item => {
     const card = decks[item.deck]?.find(candidate => candidate.id === item.cardId);
+    const old = legacy[item.deck]?.find(candidate => candidate.id === item.cardId);
     const source = item.deck === 'behaviour' ? card?.source : item.deck === 'patient' ? 'Patient representative' : 'Public twist';
-    const content = card
-      ? `<p class="small-muted">${esc(source)}</p><p>${esc(card.prompt)}</p>${card.move ? `<p><strong>How to play:</strong> ${esc(card.move)}</p>` : ''}`
+    // Card text is snapshotted at deal time, so editing the scenario cannot rewrite what already happened.
+    const prompt = item.prompt ?? card?.prompt ?? old?.prompt;
+    const move = item.move ?? card?.move ?? old?.move;
+    const content = prompt
+      ? `<p class="small-muted">${esc(source)}</p><p>${esc(prompt)}</p>${move ? `<p><strong>How to play:</strong> ${esc(move)}</p>` : ''}`
       : '<p>Details for this saved card are unavailable.</p>';
     return `<details class="history-item"><summary><span class="history-tag">${esc(item.deck.toUpperCase())}</span><span>${esc(item.title)}<small>${new Date(item.dealtAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small></span></summary><div class="history-detail">${content}</div></details>`;
   }).join('') || '<p class="empty-state">No cards dealt yet. The deck is waiting patiently.</p>';
@@ -246,33 +251,66 @@ function tickNudge() {
 function renderSceneView() {
   if (!state) return;
   const root = $('#scene-root');
-  const openStates = $$('details', root).map(d => d.open);
+  const openStates = new Set($$('details[data-details]', root).filter(d => d.open).map(d => d.dataset.details));
   const active = document.activeElement?.dataset?.action;
   root.innerHTML = renderScene(state, ctx(), ui);
-  $$('details', root).forEach((d, i) => { if (openStates[i]) d.open = true; });
+  $$('details[data-details]', root).forEach(d => { if (openStates.has(d.dataset.details)) d.open = true; });
   if (ui.open.print) renderPrintCentre(root.querySelector('[id="scene-print-centre"]'), { withSession: true });
   if (active) $(`[data-action="${active}"]`, root)?.focus({ preventScroll: true });
 }
 function deckCards() { return { behaviour: SCENARIO.behaviourCards, patient: SCENARIO.patientCards, twists: SCENARIO.twists }; }
-function drawCard(deckName, predicate) {
+function drawCard(deckName, predicate, exclude = []) {
   const cards = deckCards()[deckName];
   const deck = state.decks[deckName] || { remaining: [], cycle: 0 };
-  const result = predicate ? drawFromDeckSubset(cards, deck, predicate) : drawFromDeck(cards, deck);
+  const result = predicate ? drawFromDeckSubset(cards, deck, predicate, Math.random, exclude) : drawFromDeck(cards, deck);
   state.decks[deckName] = result.deck;
   return result.card;
 }
+// Hiding a card is one operation, whichever interface asked for it: the saved session, the advanced
+// reveal and the guided scene must agree, or the card reappears on the next render.
+function hideCard() {
+  if (!state) return;
+  state.currentCard = null;
+  ui.present = false;
+  persist();
+  const reveal = $('#card-reveal');
+  if (reveal) reveal.hidden = true;
+  renderSceneView();
+}
+// Keep the advanced reveal in step with the card that is actually on the table, whichever interface
+// drew it, so a guided draw can never leave an older card's text showing in the Cards panel.
+function refreshReveal(deckName, card) {
+  const view = cardView(deckName, card, ctx());
+  lastCard = { deckName, card };
+  $('#reveal-type').textContent = view.label;
+  $('#reveal-source').textContent = deckName === 'behaviour' ? `Show only to: ${card.source}` : deckName === 'patient' ? 'PATIENT REPRESENTATIVE' : 'PUBLIC TWIST';
+  $('#reveal-title').textContent = view.headline;
+  $('#reveal-body').textContent = view.body;
+  $('#reveal-move').textContent = view.move;
+  $('#card-reveal').hidden = false;
+  const count = $('#twist-count');
+  if (count) count.textContent = `${SCENARIO.twists.length} CARDS · ${state.twistCount || 0}/2 INTRODUCED`;
+}
+
 function showCard(deckName, card) {
   state = recordCard(state, deckName, { ...card, title: deckName === 'twists' ? card.title : card.prompt });
   if (deckName !== 'twists') state = markCardDealt(state);
   state.currentCard = { deck: deckName, cardId: card.id };
   persist(); renderHistory(); renderStats();
+  refreshReveal(deckName, card);
 }
 function sceneAction(button) {
   const action = button.dataset.action;
   if (action === 'draw') showCard(button.dataset.deck, drawCard(button.dataset.deck));
   else if (action === 'prepareTwist') {
     if ((state.preparedTwists || []).length >= 2) { ui.notice = 'Two twists are already prepared. That is plenty.'; }
-    else { const card = drawCard('twists', t => t.kind === button.dataset.kind); state.preparedTwists = [...(state.preparedTwists || []), card.id]; persist(); }
+    else {
+      const kind = button.dataset.kind;
+      const revealed = (state.dealtCards || []).filter(item => item.deck === 'twists').map(item => item.cardId);
+      const card = drawCard('twists', t => t.kind === kind, [...(state.preparedTwists || []), ...revealed]);
+      if (card) { state.preparedTwists = [...(state.preparedTwists || []), card.id]; persist(); }
+      else { ui.notice = `No unused ${kind === 'change-of-question' ? 'change-of-question' : 'new-information'} twist is left in this pass. Prepare the other kind, reveal a prepared twist, or wait until the deck recycles.`; }
+    }
   } else if (action === 'unprepare-twist') {
     state.preparedTwists = state.preparedTwists.filter(id => id !== button.dataset.id);
     const deck = state.decks.twists; if (deck && !deck.remaining.includes(button.dataset.id)) deck.remaining.push(button.dataset.id); persist();
@@ -282,7 +320,9 @@ function sceneAction(button) {
     if (prepared.length) { const id = prepared[0]; state.preparedTwists = prepared.slice(1); card = SCENARIO.twists.find(t => t.id === id); }
     else { state.preparedTwists = []; card = drawCard('twists'); }
     showCard('twists', card);
-  } else if (action === 'hide-card') { state.currentCard = null; persist(); }
+  } else if (action === 'hide-card') { hideCard(); return; }
+  else if (action === 'present') { ui.present = true; }
+  else if (action === 'present-close') { ui.present = false; }
   else if (action === 'next-hint') { ui.hintIndex++; ui.hintText = SCENARIO.hints[ui.hintIndex % SCENARIO.hints.length]; }
   else if (action === 'toggle') {
     const target = button.dataset.target;
@@ -295,25 +335,18 @@ function sceneAction(button) {
   renderSceneView();
 }
 function deal(deckName) {
-  const card = drawCard(deckName);
-  showCard(deckName, card);
-  const v = cardView(deckName, card, ctx());
-  lastCard = { deckName, card };
-  $('#reveal-type').textContent = v.label;
-  $('#reveal-source').textContent = deckName === 'behaviour' ? `Show only to: ${card.source}` : deckName === 'patient' ? 'PATIENT REPRESENTATIVE' : 'PUBLIC TWIST';
-  $('#reveal-title').textContent = v.headline;
-  $('#reveal-body').textContent = v.body;
-  $('#reveal-move').textContent = v.move;
-  $('#card-reveal').hidden = false;
-  $('#twist-count').textContent = `${SCENARIO.twists.length} CARDS · ${state.twistCount || 0}/2 INTRODUCED`;
+  showCard(deckName, drawCard(deckName));
   renderSceneView();
   $('#card-reveal').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function adjustTimer(minutes) {
-  const current = remainingSeconds(state);
-  state.remainingSeconds = Math.max(0, current + minutes * 60);
-  if (state.status === 'running') state.timerStartedAt = Date.now();
+  state = adjustPhaseClock(state, minutes);
   persist(); renderTimer(); renderStats();
+}
+
+function resetTimer() {
+  state = resetPhaseClock(state);
+  persist(); renderTimer(); renderStats(); renderSceneView();
 }
 function nextPhase(index = state.phaseIndex + 1) {
   if (index < 0 || index >= PHASES.length) return;
@@ -322,6 +355,8 @@ function nextPhase(index = state.phaseIndex + 1) {
   state.completed = index === PHASES.length - 1;
   state.currentCard = null;
   ui.open = {};
+  ui.present = false;
+  $('#card-reveal').hidden = true;
   persist(); renderPhases(); renderTimer(); renderStats(); renderSceneView(); switchPanel('scene');
 }
 function downloadText(text, filename, mime = 'text/markdown') {
@@ -463,7 +498,7 @@ function resetSession() {
       state = null;
       clearSessionUI();
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      ui = { open: {}, hintText: '', hintIndex: 0, planOpen: false };
+      ui = { open: {}, hintText: '', hintIndex: 0, planOpen: false, present: false };
       showResumeOption();
       navigate('#home');
     }
@@ -500,7 +535,7 @@ $('#export-print').addEventListener('click', exportSession);
 
 // Timer and phases
 $('#timer-toggle').addEventListener('click', () => { state = toggleTimer(state); persist(); renderTimer(); });
-$('#reset-timer').addEventListener('click', () => { state.remainingSeconds = phaseDurationSeconds(); state.status = 'ready'; state.timerStartedAt = null; persist(); renderTimer(); renderStats(); });
+$('#reset-timer').addEventListener('click', resetTimer);
 $('#plus-time').addEventListener('click', () => adjustTimer(1));
 $('#minus-time').addEventListener('click', () => adjustTimer(-1));
 $('#next-phase').addEventListener('click', () => nextPhase());
@@ -554,8 +589,8 @@ $('#glossary-search').addEventListener('input', e => renderGlossary(e.target.val
 $('#draw-behaviour').addEventListener('click', () => deal('behaviour'));
 $('#draw-patient').addEventListener('click', () => deal('patient'));
 $('#draw-twist').addEventListener('click', () => deal('twists'));
-$('#close-card').addEventListener('click', () => $('#card-reveal').hidden = true);
-$('#hide-card').addEventListener('click', () => $('#card-reveal').hidden = true);
+$('#close-card').addEventListener('click', hideCard);
+$('#hide-card').addEventListener('click', hideCard);
 $('#deal-next').addEventListener('click', () => deal(lastCard?.deckName || 'behaviour'));
 $('#show-hint').addEventListener('click', () => { const hint = SCENARIO.hints[hintIndex % SCENARIO.hints.length]; $('#hint-text').textContent = hint; hintIndex++; });
 $('#plan-form').addEventListener('input', e => { const key = e.target.dataset.planKey; if (key) { state = updatePlan(state, key, e.target.value); persist(); } });

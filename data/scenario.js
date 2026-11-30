@@ -134,14 +134,21 @@ export const SCENARIO = {
   ].map(([id,prompt,move])=>({id,prompt,move})),
   twists: [
     ['t01','Crossing curves','new-information','The preliminary Kaplan–Meier sketch appears to cross at around eight months.','Treat this as a prompt to examine time-varying patterns and the proportional-hazards assumption. Do not infer a causal mechanism from a sketch.'],
-    ['t02','Cause-specific survival requested','change-of-question','The hospital board asks whether the analysis could concentrate on deaths from lung cancer, which sounds more specific.','Ask the clinicians what the records can support. Do not invent a cause-of-death field that the handbooks do not describe.'],
+    ['t09','Cause-specific survival requested','change-of-question','The hospital board asks whether the analysis could concentrate on deaths from lung cancer, which sounds more specific.','Ask the clinicians what the records can support. Do not invent a cause-of-death field that the handbooks do not describe.'],
     ['t03','Eligibility guidance changed','new-information','The hospital revised its eligibility guidance in 2022.','Calendar time may affect both treatment choice and prognosis.'],
     ['t04','Missing treatment starts','new-information','Exact treatment start is missing for a subset of patients, although prior notes may contain partial information.','Decide whether targeted chart review is worth the effort and how uncertainty will be handled.'],
     ['t05','The question changes','change-of-question','The professor now wants to claim that the treatment causes longer survival.','State what additional design assumptions and evidence a causal interpretation requires.'],
     ['t06','Immature follow-up','new-information','The newest treatment cohort has limited follow-up, although the board still requests five-year survival.','Choose a time horizon supported by the data; do not extrapolate by enthusiasm.'],
-    ['t07','Pharmacy records found','new-information','The hospital pharmacy has located dispensing records for the new drug. They may give more precise start dates than the clinic notes, but only for some patients.','Decide whether the records are worth using and how to describe patients without a pharmacy date.'],
-    ['t08','A reviewer suggests progression','change-of-question','A reviewer asks whether progression-free survival would be a better primary outcome than overall survival.','Ask what progression means in these records, how it is observed, and whether patients would care.']
+    ['t10','Pharmacy records found','new-information','The hospital pharmacy has located dispensing records for the new drug. They may give more precise start dates than the clinic notes, but only for some patients.','Decide whether the records are worth using and how to describe patients without a pharmacy date.'],
+    ['t11','A reviewer suggests progression','change-of-question','A reviewer asks whether progression-free survival would be a better primary outcome than overall survival.','Ask what progression means in these records, how it is observed, and whether patients would care.']
   ].map(([id,title,kind,prompt,move])=>({id,title,kind,prompt,move})),
+  // Twists revised for the guided-play release. Saved sessions may still record these ids, so their
+  // original wording is kept here for the dealt-card history only; they are never dealt again.
+  legacyTwists: [
+    ['t02','Incomplete cause of death','The registry linkage is reliable for dates of death, but cause of death is incomplete.','Reconsider whether overall survival is the most defensible primary outcome.'],
+    ['t07','Switching is common','Several patients in the old-treatment group later received the new drug.','Clarify whether the target is an initial-treatment strategy or an as-treated contrast.'],
+    ['t08','Scan schedules differ','The team confirms that scan frequency differed between treatment groups throughout the period.','Progression dates may reflect detection processes as well as disease processes.']
+  ].map(([id,title,prompt,move])=>({id,title,prompt,move})),
   actionCards: [
     ['The Stupid Question','Ask an obvious basic question that the room has been avoiding.','“I’m playing The Stupid Question. What exactly do we mean by that?”','The clinicians answer plainly, in a sentence or two. Nobody may call the question stupid.','Statistician 1'],
     ['Explain It to Me','Ask another player to explain a term in plain English.','“I’m playing Explain It to Me. What does that abbreviation mean?”','The player explains it without using another unexplained term. The patient representative judges whether it was plain English.','Statistician 2'],

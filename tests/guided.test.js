@@ -2,10 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PHASES, DURATION_PLANS, planGroups, createInitialState, toggleChecklist, checklistProgress,
-  markCardDealt, minutesSinceLastCard, toggleTimer, drawFromDeckSubset, sanitiseSession
+  markCardDealt, minutesSinceLastCard, toggleTimer, drawFromDeckSubset, sanitiseSession,
+  adjustPhaseClock, resetPhaseClock
 } from '../src/engine.js';
 import { GAME } from '../data/game.js';
 import { SCENARIO } from '../data/scenario.js';
+import { renderScene } from '../src/scene.js';
+
+const sceneCtx = { game: GAME, scenario: SCENARIO, mode: 'screen', durations: DURATION_PLANS[180], open: {} };
 
 test('planGroups splits a class into groups of four or five', () => {
   assert.deepEqual(planGroups(20), { fives: 4, fours: 0, groups: 4 });
@@ -78,4 +82,50 @@ test('all six statistician action cards are present', () => {
 test('public rulebook and quick-start text does not give away methodology', () => {
   const text = JSON.stringify([GAME.rulebook, GAME.quickStart]);
   assert.doesNotMatch(text, /immortal time|time-dependent|competing risk|left truncation|lead.time/i);
+});
+
+test('countdown edits never age the card reminder, and resetting the clock clears its baseline', () => {
+  let state = toggleTimer(createInitialState('lung-cancer', 5, 0), 0);
+  state = markCardDealt(state, 5 * 60000);
+  assert.equal(minutesSinceLastCard(state, 10 * 60000), 5);
+
+  const later = adjustPhaseClock(state, 5, 10 * 60000);
+  assert.equal(minutesSinceLastCard(later, 10 * 60000), 5, 'adding time must not age the reminder');
+  assert.equal(minutesSinceLastCard(later, 15 * 60000), 10, 'real playing time still counts');
+
+  const earlier = adjustPhaseClock(state, -5, 10 * 60000);
+  assert.equal(minutesSinceLastCard(earlier, 10 * 60000), 5, 'removing time must not age the reminder');
+
+  const reset = resetPhaseClock(state, 10 * 60000);
+  assert.equal(reset.cardMark, null);
+  assert.equal(reset.phasePlayingSeconds, 0);
+  assert.equal(minutesSinceLastCard(reset, 10 * 60000), 0, 'a reset clock restarts the reminder');
+});
+
+test('an exhausted twist kind is reported instead of recycling a prepared card', () => {
+  const cards = [
+    { id: 't1', kind: 'change-of-question' }, { id: 't2', kind: 'change-of-question' },
+    { id: 't3', kind: 'change-of-question' }, { id: 't4', kind: 'new-information' }
+  ];
+  const prepared = ['t3'];
+  const exhausted = drawFromDeckSubset(cards, { remaining: ['t3', 't4'], cycle: 1 }, c => c.kind === 'change-of-question', () => 0, prepared);
+  assert.equal(exhausted.card, null, 'the only unused card of this kind is already prepared');
+  assert.deepEqual(exhausted.deck.remaining, ['t3', 't4'], 'an exhausted subset must leave the deck untouched');
+
+  const recycled = drawFromDeckSubset(cards, { remaining: [], cycle: 3 }, c => c.kind === 'change-of-question', () => 0, ['t1', 't2']);
+  assert.equal(recycled.card.id, 't3', 'recycling still skips prepared cards');
+  assert.equal(recycled.deck.cycle, 4);
+});
+
+test('prepared twists stay collapsed and the public stage shows no game-master material', () => {
+  const state = { ...createInitialState('lung-cancer', 5, 0), phaseIndex: 5, preparedTwists: ['t05'], twistCount: 1 };
+  const consoleView = renderScene(state, sceneCtx, { open: {}, present: false });
+  assert.match(consoleView, /<details class="prepared-twist" data-details="prepared:t05">/);
+  assert.match(consoleView, /Reveal privately/);
+  assert.doesNotMatch(consoleView, /<details class="prepared-twist"[^>]*\sopen/, 'prepared twists must start collapsed');
+
+  const stage = renderScene(state, sceneCtx, { open: { exhibits: true }, present: true });
+  assert.match(stage, /scene-stage/);
+  assert.doesNotMatch(stage, /GAME MASTER ONLY|Game master note|Say this aloud|If things go quiet/, 'the stage must stay public');
+  assert.doesNotMatch(stage, /The question changes/, 'unrevealed twists must not reach the group screen');
 });

@@ -57,7 +57,7 @@ export function createInitialState(scenarioId, playerCount = 5, now = Date.now()
   const durations = DURATION_PLANS[sessionMinutes] || DURATION_PLANS[180];
   return {
     version: 1, scenarioId, playerCount, phaseIndex: 0,
-    remainingSeconds: durations[0] * 60, phaseDurations: [...durations], status: 'ready', timerStartedAt: null,
+    remainingSeconds: durations[0] * 60, phaseDurations: [...durations], status: 'ready', timerStartedAt: null, phasePlayingSeconds: 0,
     checklist: {}, preparedTwists: [], cardMark: null, currentCard: null,
     roles: [], dealtCards: [], decks: {
       behaviour: { remaining: [], cycle: 0 }, patient: { remaining: [], cycle: 0 }, twists: { remaining: [], cycle: 0 }
@@ -71,16 +71,43 @@ export function remainingSeconds(state, now = Date.now()) {
   return Math.max(0, Math.floor(state.remainingSeconds || 0) - elapsed);
 }
 
+// Seconds of real playing time in the current phase. Adjusting the countdown does not move this
+// clock, so a card reminder cannot jump when the game master adds or removes minutes.
+export function playingSeconds(state, now = Date.now()) {
+  const base = Number.isFinite(state.phasePlayingSeconds) && state.phasePlayingSeconds > 0 ? state.phasePlayingSeconds : 0;
+  if (state.status !== 'running' || !Number.isFinite(state.timerStartedAt)) return base;
+  return base + Math.floor(Math.max(0, now - state.timerStartedAt) / 1000);
+}
+
+// Fold the running stretch into phasePlayingSeconds. Call before any operation that stops, restarts or
+// re-bases the countdown, so play time is neither lost nor counted twice.
+function settlePlaying(state, now = Date.now()) {
+  return { ...state, phasePlayingSeconds: playingSeconds(state, now), timerStartedAt: state.status === 'running' ? now : null };
+}
+
 export function toggleTimer(state, now = Date.now()) {
-  if (state.status === 'running') return { ...state, status: 'paused', remainingSeconds: remainingSeconds(state, now), timerStartedAt: null, updatedAt: now };
-  if (state.remainingSeconds <= 0) return { ...state, status: 'paused', timerStartedAt: null, updatedAt: now };
-  return { ...state, status: 'running', timerStartedAt: now, updatedAt: now };
+  const settled = settlePlaying(state, now);
+  if (state.status === 'running') return { ...settled, status: 'paused', remainingSeconds: remainingSeconds(state, now), timerStartedAt: null, updatedAt: now };
+  if (state.remainingSeconds <= 0) return { ...settled, status: 'paused', timerStartedAt: null, updatedAt: now };
+  return { ...settled, status: 'running', timerStartedAt: now, updatedAt: now };
+}
+
+// Move the countdown up or down without touching the playing-time baseline behind the card reminder.
+export function adjustPhaseClock(state, minutes, now = Date.now()) {
+  const settled = settlePlaying(state, now);
+  return { ...settled, remainingSeconds: Math.max(0, remainingSeconds(state, now) + minutes * 60), updatedAt: now };
+}
+
+// Restart the countdown for the current phase and reset the card-reminder baseline with it.
+export function resetPhaseClock(state, now = Date.now()) {
+  const duration = (state.phaseDurations?.[state.phaseIndex] ?? PHASES[state.phaseIndex].minutes) * 60;
+  return { ...state, remainingSeconds: duration, status: 'ready', timerStartedAt: null, phasePlayingSeconds: 0, cardMark: null, updatedAt: now };
 }
 
 export function advancePhase(state, now = Date.now()) {
   const phaseIndex = Math.min(PHASES.length - 1, state.phaseIndex + 1);
   const isLast = phaseIndex === state.phaseIndex && phaseIndex === PHASES.length - 1;
-  return { ...state, phaseIndex, remainingSeconds: PHASES[phaseIndex].minutes * 60, status: 'ready', timerStartedAt: null, updatedAt: now, completed: isLast ? true : false };
+  return { ...state, phaseIndex, remainingSeconds: PHASES[phaseIndex].minutes * 60, status: 'ready', timerStartedAt: null, phasePlayingSeconds: 0, cardMark: null, updatedAt: now, completed: isLast ? true : false };
 }
 
 export function drawFromDeck(cards, deck, random = Math.random) {
@@ -117,30 +144,43 @@ export function checklistProgress(state, phaseId, total) {
   return { done, total };
 }
 
-// Whole minutes of phase time since a behaviour or patient card was last dealt (or since the phase began).
+// Whole minutes of playing time since a behaviour or patient card was last dealt (or since the phase began).
+// Countdown adjustments and breaks do not count, so the reminder always reflects real discussion time.
 export function minutesSinceLastCard(state, now = Date.now()) {
-  const duration = (state.phaseDurations?.[state.phaseIndex] ?? PHASES[state.phaseIndex].minutes) * 60;
-  const elapsed = Math.max(0, duration - remainingSeconds(state, now));
-  const mark = state.cardMark && state.cardMark.phaseIndex === state.phaseIndex ? state.cardMark.elapsed : 0;
-  return Math.floor(Math.max(0, elapsed - mark) / 60);
+  const played = playingSeconds(state, now);
+  const mark = state.cardMark && state.cardMark.phaseIndex === state.phaseIndex && Number.isFinite(state.cardMark.playing) ? state.cardMark.playing : 0;
+  return Math.floor(Math.max(0, played - mark) / 60);
 }
 
 export function markCardDealt(state, now = Date.now()) {
-  const duration = (state.phaseDurations?.[state.phaseIndex] ?? PHASES[state.phaseIndex].minutes) * 60;
-  return { ...state, cardMark: { phaseIndex: state.phaseIndex, elapsed: Math.max(0, duration - remainingSeconds(state, now)) }, updatedAt: now };
+  return { ...state, cardMark: { phaseIndex: state.phaseIndex, playing: playingSeconds(state, now) }, updatedAt: now };
 }
 
 // Draw from a deck restricted to one kind of card without disturbing the other cards still in the deck.
-export function drawFromDeckSubset(cards, deck, predicate, random = Math.random) {
+// Returns card: null when this kind is exhausted but the rest of the deck is not; recycling happens only
+// when the whole deck is empty, and never returns an excluded (for example prepared) card.
+export function drawFromDeckSubset(cards, deck, predicate, random = Math.random, exclude = []) {
   const subset = cards.filter(predicate);
   const ids = new Set(subset.map(card => card.id));
-  const remaining = Array.isArray(deck?.remaining) ? deck.remaining : [];
-  const result = drawFromDeck(subset, { remaining: remaining.filter(id => ids.has(id)), cycle: deck?.cycle }, random);
-  return { card: result.card, deck: { cycle: result.deck.cycle, remaining: [...remaining.filter(id => !ids.has(id)), ...result.deck.remaining] } };
+  const excluded = new Set(exclude);
+  const remaining = Array.isArray(deck?.remaining) ? deck.remaining.filter(id => cards.some(card => card.id === id)) : [];
+  const others = remaining.filter(id => !ids.has(id));
+  const eligible = remaining.filter(id => ids.has(id) && !excluded.has(id));
+  const cycle = Number.isInteger(deck?.cycle) ? deck.cycle : 0;
+  let pool = eligible;
+  let nextCycle = cycle;
+  if (!pool.length) {
+    if (others.length) return { card: null, deck: { remaining, cycle } };
+    pool = subset.map(card => card.id).filter(id => !excluded.has(id));
+    if (!pool.length) return { card: null, deck: { remaining, cycle } };
+    nextCycle = cycle + 1;
+  }
+  const id = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+  return { card: cards.find(card => card.id === id), deck: { remaining: [...others, ...pool.filter(x => x !== id)], cycle: nextCycle } };
 }
 
 export function recordCard(state, deckName, card, now = Date.now()) {
-  return { ...state, twistCount: deckName === 'twists' ? (state.twistCount || 0) + 1 : (state.twistCount || 0), dealtCards: [...state.dealtCards, { deck: deckName, cardId: card.id, title: card.title || card.prompt, dealtAt: new Date(now).toISOString(), revealed: true }], updatedAt: now };
+  return { ...state, twistCount: deckName === 'twists' ? (state.twistCount || 0) + 1 : (state.twistCount || 0), dealtCards: [...state.dealtCards, { deck: deckName, cardId: card.id, title: card.title || card.prompt, prompt: card.prompt, move: card.move, dealtAt: new Date(now).toISOString(), revealed: true }], updatedAt: now };
 }
 
 export function sanitiseSession(raw) {
@@ -165,7 +205,8 @@ export function sanitiseSession(raw) {
       checklist: parsed.checklist && typeof parsed.checklist === 'object' && !Array.isArray(parsed.checklist)
         ? Object.fromEntries(Object.entries(parsed.checklist).filter(([key, value]) => value === true && /^[a-z0-9]+:\d+$/.test(key))) : {},
       preparedTwists: Array.isArray(parsed.preparedTwists) ? parsed.preparedTwists.filter(id => typeof id === 'string').slice(0, 4) : [],
-      cardMark: parsed.cardMark && Number.isInteger(parsed.cardMark.phaseIndex) && Number.isFinite(parsed.cardMark.elapsed) ? { phaseIndex: parsed.cardMark.phaseIndex, elapsed: parsed.cardMark.elapsed } : null,
+      phasePlayingSeconds: Number.isFinite(parsed.phasePlayingSeconds) && parsed.phasePlayingSeconds >= 0 ? Math.floor(parsed.phasePlayingSeconds) : 0,
+      cardMark: parsed.cardMark && Number.isInteger(parsed.cardMark.phaseIndex) && Number.isFinite(parsed.cardMark.playing) && parsed.cardMark.playing >= 0 ? { phaseIndex: parsed.cardMark.phaseIndex, playing: parsed.cardMark.playing } : null,
       currentCard: parsed.currentCard && ['behaviour', 'patient', 'twists'].includes(parsed.currentCard.deck) && typeof parsed.currentCard.cardId === 'string' ? { deck: parsed.currentCard.deck, cardId: parsed.currentCard.cardId } : null,
       twistCount: Number.isInteger(parsed.twistCount) && parsed.twistCount >= 0 ? parsed.twistCount : base.twistCount,
       updatedAt: Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : Date.now()
