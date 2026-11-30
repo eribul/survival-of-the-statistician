@@ -278,8 +278,9 @@ function sceneAction(button) {
     const deck = state.decks.twists; if (deck && !deck.remaining.includes(button.dataset.id)) deck.remaining.push(button.dataset.id); persist();
   } else if (action === 'revealTwist') {
     let card;
-    if (state.preparedTwists?.length) { const id = state.preparedTwists[0]; state.preparedTwists = state.preparedTwists.slice(1); card = SCENARIO.twists.find(t => t.id === id); }
-    else card = drawCard('twists');
+    const prepared = (state.preparedTwists || []).filter(id => SCENARIO.twists.some(t => t.id === id));
+    if (prepared.length) { const id = prepared[0]; state.preparedTwists = prepared.slice(1); card = SCENARIO.twists.find(t => t.id === id); }
+    else { state.preparedTwists = []; card = drawCard('twists'); }
     showCard('twists', card);
   } else if (action === 'hide-card') { state.currentCard = null; persist(); }
   else if (action === 'next-hint') { ui.hintIndex++; ui.hintText = SCENARIO.hints[ui.hintIndex % SCENARIO.hints.length]; }
