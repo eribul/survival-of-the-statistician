@@ -173,7 +173,7 @@ test('print previews survive afterprint, generate PDFs and keep private material
   })`), {
     savedNotes: 0,
     savedReflection: '',
-    panel: 'overview',
+    panel: 'scene',
     revealedCardHidden: true,
     historyEmpty: true,
     hint: 'Use a hint only when the discussion has stalled. One thoughtful prompt is usually enough.',
@@ -234,7 +234,7 @@ test('print previews survive afterprint, generate PDFs and keep private material
     title: document.querySelector('#print-preview-title').textContent,
     pages: document.querySelectorAll('#print-content .print-page').length,
     private: document.querySelector('#print-content').textContent.includes('PRIVATE HANDBOOK')
-  })`), { title: 'Public pack preview', pages: 3, private: false });
+  })`), { title: 'Public pack preview', pages: 4, private: false });
   await assertPdf();
 
   await evaluate("document.querySelector('#close-print-preview').click()");

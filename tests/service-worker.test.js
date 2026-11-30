@@ -13,7 +13,7 @@ test('service worker activation only deletes obsolete caches belonging to this a
       clients: { claim: async () => {} }
     },
     caches: {
-      keys: async () => ['sots-shell-v1', 'another-site-cache', 'sots-shell-v3'],
+      keys: async () => ['sots-shell-v1', 'another-site-cache', 'sots-shell-v4'],
       delete: async name => { deleted.push(name); }
     }
   };

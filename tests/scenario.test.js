@@ -54,3 +54,11 @@ test('patient, treatment and scan exhibits do not place recorded events after de
     if (death !== '—') assert.ok(row[3] <= death, `scan for patient ${row[0]} occurs after death`);
   }
 });
+
+test('replaced twists keep their legacy wording for saved history only', () => {
+  const live = new Set(SCENARIO.twists.map(card => card.id));
+  assert.ok(SCENARIO.twists.every(card => card.kind), 'every dealt twist has a kind');
+  for (const old of SCENARIO.legacyTwists) assert.ok(!live.has(old.id), `${old.id} must not be dealt again`);
+  const ids = [...SCENARIO.twists, ...SCENARIO.legacyTwists].map(card => card.id);
+  assert.equal(new Set(ids).size, ids.length, 'legacy ids must not collide with current cards');
+});

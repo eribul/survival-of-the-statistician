@@ -6,6 +6,13 @@ A three-hour, face-to-face consultation game for master's students in applied bi
 
 All people, dates, institutions and records are fictional. This app is a teaching tool, not clinical software.
 
+## Who should start where
+
+- **Everyone new:** open the site and choose **How to Play** (`#rules`), or print the one-page **Quick-start** (`#quickstart`).
+- **Teacher:** **Prepare the Game** (`#teacher`) needs no session. It has the schedule, class split, materials list with copies, a print centre (public pack, full pack, single items), a checklist and the answer key (collapsed, at the end).
+- **Game master (patient representative):** read the **Game master handbook** (`#gm`), then **Start Playing**. The console opens on a guided **Current scene** tab for each of the nine acts, with the say-aloud lines, tasks, card buttons and a "before moving on" prompt. The older tabs remain under "Advanced tools".
+- **Players:** `#players` links to each role sheet behind a tap-to-reveal gate. Statisticians do not need to read any other role sheet.
+
 ## Run locally
 
 No build step or package installation is needed. Use a local static web server because the app uses JavaScript modules and a service worker:
@@ -88,9 +95,13 @@ npm test
 npm run check
 ```
 
-The test suite covers the session schedule, four/five-player assignments, invalid names in random and manual modes, phase progression, timer pause/resume, deck exhaustion and cycling, note immutability, Markdown export including final reflections, damaged local-storage recovery, app-scoped service-worker cache cleanup, safe session replacement/reset, UI state reset, recoverable card details, the scenario brief and print-to-PDF output. The static structure check verifies unique HTML IDs, local asset paths and app selectors.
+The test suite (40 tests, including `tests/guided.test.js` and the Chrome-driven `tests/journeys.test.js` for routes, reload persistence, four-player setup and one-page quick-start printing) covers the session schedule, four/five-player assignments, invalid names in random and manual modes, phase progression, timer pause/resume, deck exhaustion and cycling, note immutability, Markdown export including final reflections, damaged local-storage recovery, app-scoped service-worker cache cleanup, safe session replacement/reset, UI state reset, recoverable card details, the scenario brief and print-to-PDF output. The static structure check verifies unique HTML IDs, local asset paths and app selectors.
 
 Local browser smoke checks verified page loading, five-player setup, phase progression, private role panel navigation, saved-session recovery after reload, and four-player role allocation. At a 390px viewport there was no horizontal page overflow, and the browser console reported no errors. `tests/print-preview.test.js` checks print previews and generates PDFs using Chrome when Chrome and Node's WebSocket API are available (otherwise it skips). Printer output, keyboard-only and screen-reader use, and offline reload on an HTTPS deployment still need manual verification.
+
+## Routes
+
+`#home`, `#rules`, `#quickstart`, `#teacher`, `#gm`, `#players`, `#role/<id>`, `#setup`, `#game`. All but `#game` work without a saved session.
 
 ## Project files
 
@@ -99,6 +110,8 @@ Local browser smoke checks verified page loading, five-player setup, phase progr
 - `src/app.js` — views, game orchestration, persistence and print/export.
 - `src/engine.js` — pure session, timer, role, deck and export functions.
 - `data/scenario.js` — scenario facts and teaching content.
+- `data/game.js` — scenario-independent rulebook, card-type rules, guided scenes, teacher and GM guides.
+- `src/guide.js`, `src/scene.js`, `src/print.js`, `src/guide.css` — document pages, guided scene renderer, print packs and their styles.
 - `sw.js` — cache-first static shell for repeat offline use.
 - `tests/engine.test.js` — automated engine tests.
 - `AGENTS.md` — original project instructions.
@@ -110,4 +123,8 @@ Local browser smoke checks verified page loading, five-player setup, phase progr
 - The browser cannot enforce confidentiality for role facts. Private information is hidden in the UI until explicitly revealed, but the source files and browser storage are inspectable.
 - The synthetic exhibits are illustrative extracts, not a coherent analysis-ready 600-person dataset. Do not use them to calculate survival estimates.
 - The optional 60-second trailer is not included.
+- No built-in QR code generator: use any free QR tool pointing at the public URL.
+- Duplex cards are not offered; all printables are single-sided.
+- The full rulebook prints at about 10 pages; the one-page quick-start is the table reference.
+- Not verified: real printers, screen readers, full keyboard-only walkthrough, offline reload on HTTPS, the deployed site, and every scene on mobile.
 - GitHub Pages deployment must be enabled by the repository owner as described above.

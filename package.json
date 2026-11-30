@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/engine.js && node --check data/scenario.js && node --check sw.js && python3 tests/structure-check.py"
+    "check": "node --check src/app.js && node --check src/engine.js && node --check src/guide.js && node --check src/scene.js && node --check src/print.js && node --check data/game.js && node --check data/scenario.js && node --check sw.js && python3 tests/structure-check.py"
   }
 }

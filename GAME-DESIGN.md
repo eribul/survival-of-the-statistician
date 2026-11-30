@@ -73,3 +73,14 @@ Start with one coherent scenario and optional bundles: causal claim; what counts
 
 ## Current status
 Repository created publicly. Previous attempts to write via ChatGPT GitHub integration returned HTTP 403; no application was committed by those attempts. This specification supersedes the earlier print-only concept. Build and test in Codex; deployment not yet verified.
+
+## Onboarding, guided play and information flow (v2 design)
+**Routes.** `#home` (three entries: How to Play, Prepare the Game, Start Playing), `#rules`, `#quickstart`, `#teacher`, `#gm`, `#players`, `#role/<id>`, `#setup`, `#game`. Public pages work without a session.
+
+**Card types and who may see what.** Clinical fact sheets: private to the owning clinician, all given up front, paraphrased when asked, reusable. Behaviour cards: drawn by the GM, shown only to the recipient, performed not announced, change tone not facts. Patient questions: public, read aloud. Twists: drawn in the break, revealed in Act VI, read verbatim, genuinely new information or a change of question, treated as fact. Statistician action cards: public, one use each, never required. Side quests: private, revealed at the debrief. GM hints: GM only, paraphrased. Exhibits: public on request, not to be calculated. The authoritative per-type answers (who draws, receives, reads, when, aloud, keep, reuse, after) are in `data/game.js` `cardTypes`.
+
+**Guided scenes.** Each of the nine phases has objective, say-aloud text, saved checklist, in-scene action buttons, other-player guidance, stall help and a "before moving on" gate. Behaviour/patient cards trigger a ~7-minute nudge.
+
+**Teacher support.** Group calculator (4s and 5s), print centre with public pack, full pack and individual items, a checklist saved locally, and duration plans for 180, 120 and 90 minutes.
+
+**Debrief.** Short group presentations then discussion of methodology and of the consultation experience. Not scored. "This cannot be answered with these data" is a valid conclusion.

@@ -6,12 +6,48 @@ export const SCENARIO = {
   publicBrief: 'The hospital has records for roughly 600 people diagnosed with advanced lung cancer between 2017 and 2025. Around one third received the new treatment. The clinical team would like a clear answer about whether it works. Your task is to design a defensible analysis, not to run one.',
   fictionalNotice: 'All people, dates, institutions and records in this exercise are fictional. The evidence is deliberately synthetic and must not be used for clinical decisions.',
   roles: {
-    professor: { name: 'Professor', subtitle: 'Principal investigator', colour: 'violet', aim: 'Wants a hazard ratio, a significant p-value and a result suitable for tomorrow’s press release.', voice: '“I am sure we have that information somewhere.”', brief: 'You lead the research and know the clinical policy and ambitions. You know rather less about how the spreadsheet was assembled. You are confident, impatient and keen to establish that the new treatment is a success.', private: 'The treatment became available in 2021. Before that, nobody at this hospital could receive it. Eligibility depended on fitness, prior treatment response and multidisciplinary judgement. You would like the analysis to support a causal claim, but the data are observational.', disclose: 'Answer relevant questions honestly. Mention the clinical selection process when asked about eligibility or who received treatment. Do not invent data or pretend to know how the database works.' },
-    junior: { name: 'Junior doctor', subtitle: 'Knows the records and their many footnotes', colour: 'teal', aim: 'Wants to leave clinic on time and would prefer not to review 600 paper charts.', voice: '“Well, technically, that is not quite true.”', brief: 'You know the records, exceptions and collection routines. You have more practical knowledge than the professor, although you may be reluctant to volunteer extra work.', private: 'Treatment often began after diagnosis, usually two weeks to six months later. Some patients died before they could start. Structured ECOG data are only available from 2022. Follow-up comes from clinic records and a registry link for residents.', disclose: 'Correct incorrect statements. Distinguish recorded dates from the dates clinicians would ideally like. Say “I do not know” when you do not know. Do not invent clinical facts.' },
-    statistician1: { name: 'Statistician 1', subtitle: 'Question, estimand and methods', colour: 'blue', aim: 'Clarify exactly what question the study can answer.', voice: '“Could we agree what time zero is before choosing a model?”', brief: 'Ask unlimited basic questions. Clarify the research question, target population, treatment strategies, outcome, time zero and estimand. You do not need to perform any calculations.', private: 'Watch for the difference between treatment assignment at diagnosis and ever receiving treatment later. Ask what hypothetical trial would answer the question. Consider confounding by indication, calendar time and positivity.', disclose: 'Explain your reasoning in plain English. A modest association question may be more defensible than an ambitious causal claim.' },
-    statistician2: { name: 'Statistician 2', subtitle: 'Data provenance and follow-up', colour: 'blue', aim: 'Find out what the records actually contain.', voice: '“What does a blank cell mean in this particular column?”', brief: 'Ask unlimited basic questions. Investigate date definitions, missingness, follow-up, data linkage and examples of patient histories.', private: 'Ask for a patient timeline. Distinguish death, last known alive, last clinic visit, progression detection and administrative study end. Scan frequency differs between treatment groups.', disclose: 'Ask for concrete examples rather than assuming a data dictionary tells the whole story.' },
-    patient: { name: 'Patient representative / GM', subtitle: 'Runs the room and asks what matters', colour: 'coral', aim: 'Keep the discussion moving and insist that results mean something to patients.', voice: '“Wonderful. Another acronym. Does it mean I live longer?”', brief: 'You are the game master. Run the timer, deal cards, reveal public twists, keep private information with its recipient and lead the debrief. You are also an outspoken patient representative.', private: 'Your priority is survival that matters to people: absolute differences, uncertainty, time outside hospital, quality of life and relevance to older or less fit patients. Do not allow confident jargon to pass without explanation.', disclose: 'Ask for plain English and patient-facing outcomes. You may offer a hint if discussion stalls, but do not solve the problem for the group.' },
-    clinicians: { name: 'Clinical team (combined)', subtitle: 'Professor and junior doctor in one role', colour: 'violet', aim: 'Balance research ambition with practical record knowledge.', voice: '“I agree with myself, although perhaps not on the date.”', brief: 'With four players, one person combines the professor and junior doctor roles. Switch between ambition and practical knowledge. The two statisticians and patient representative remain separate.', private: 'Use both clinician handbooks. Professor facts concern policy and treatment choice; junior facts concern data collection and dates.', disclose: 'Keep the two perspectives distinct. The patient representative remains game master.' }
+    professor: { name: 'Professor', subtitle: 'Principal investigator', colour: 'violet', aim: 'Wants a hazard ratio, a significant p-value and a result suitable for tomorrow’s press release.', voice: '“I am sure we have that information somewhere.”', brief: 'You lead the research and know the clinical policy and ambitions. You know rather less about how the spreadsheet was assembled. You are confident, impatient and keen to establish that the new treatment is a success.', private: 'The treatment became available in 2021. Before that, nobody at this hospital could receive it. Eligibility depended on fitness, prior treatment response and multidisciplinary judgement. You would like the analysis to support a causal claim, but the data are observational.', disclose: 'Answer relevant questions honestly. Mention the clinical selection process when asked about eligibility or who received treatment. Do not invent data or pretend to know how the database works.',
+      oneLine: 'Principal investigator. Confident, ambitious, wants a hazard ratio.',
+      does: ['Explain what the team hopes to show, and why it matters.', 'Answer questions about clinical policy, eligibility and research ambitions.', 'Push for a clear result, then gradually accept what the data can honestly support.'],
+      materials: ['Private professor handbook (facts, phrases, plain-English glossary, side quest)', 'The public case file and glossary', 'Behaviour cards, shown to you privately by the game master when needed'],
+      answers: [
+        { q: 'Why was this patient given the new treatment and that one not?', a: 'Ah, that went through the multidisciplinary team. Fitness, previous response and clinical judgement. I would not say it was written down as neatly as I would like.' },
+        { q: 'Can we compare with patients treated before 2021?', a: 'We do have the older cohort. Of course, the new drug was not available to them, and supportive care has moved on since.' },
+        { q: 'What do you mean by “works”?', a: 'Longer survival, naturally. Though I concede there is a balance with toxicity. And no, we do not have complete quality-of-life data.' },
+        { q: 'How were the data collected?', a: 'I would have to defer to my junior colleague on that. I am sure we have that information somewhere.' }
+      ],
+      unknown: ['How the database was assembled, or what each column was originally intended to mean.', 'Exact dates for individual patients.', 'Anything about outcomes that is not in your handbook. Say so, rather than guess.'] },
+    junior: { name: 'Junior doctor', subtitle: 'Knows the records and their many footnotes', colour: 'teal', aim: 'Wants to leave clinic on time and would prefer not to review 600 paper charts.', voice: '“Well, technically, that is not quite true.”', brief: 'You know the records, exceptions and collection routines. You have more practical knowledge than the professor, although you may be reluctant to volunteer extra work.', private: 'Treatment often began after diagnosis, usually two weeks to six months later. Some patients died before they could start. Structured ECOG data are only available from 2022. Follow-up comes from clinic records and a registry link for residents.', disclose: 'Correct incorrect statements. Distinguish recorded dates from the dates clinicians would ideally like. Say “I do not know” when you do not know. Do not invent clinical facts.',
+      oneLine: 'Knows the records, the exceptions and the footnotes. Busy.',
+      does: ['Answer practical questions about records, dates and how data were collected.', 'Correct the professor when a statement is not quite true.', 'Resist volunteering extra work, but never refuse an honest answer.'],
+      materials: ['Private junior doctor handbook (facts, phrases, plain-English glossary, side quest)', 'The public case file and glossary', 'Behaviour cards, shown to you privately by the game master when needed'],
+      answers: [
+        { q: 'When does follow-up begin?', a: 'Well, that depends which date you mean. We have diagnosis, referral and treatment start. They are different columns.' },
+        { q: 'What does a blank death date mean?', a: 'Not that the person is alive, I am afraid. Registry linkage works for residents. If someone moved abroad we simply stop knowing.' },
+        { q: 'Could we get quality-of-life data?', a: 'We did not routinely collect it. I could not review six hundred charts for it, and I would not want to promise what is not there.' },
+        { q: 'Can I see an example patient?', a: 'Certainly. The game master has some extracts. Though I may have to say “I am not sure” about some of the columns.' }
+      ],
+      unknown: ['Why a particular patient was or was not offered treatment (the professor knows the policy; the notes are thin).', 'Anything that is not in your handbook or an exhibit.', 'What a blank means in a field you have not been told about. Say so.'] },
+    statistician1: { name: 'Statistician 1', subtitle: 'Question, estimand and methods', colour: 'blue', aim: 'Clarify exactly what question the study can answer.', voice: '“Could we agree what time zero is before choosing a model?”', brief: 'Ask unlimited basic questions. Clarify the research question, target population, treatment strategies, outcome, time zero and estimand. You do not need to perform any calculations.', private: 'Your job is to turn a hopeful sentence into a precise question. Start with the basics: what do they want to know, about whom, compared with what, and measured how? Then ask what would have to be true for the answer to mean what they hope it means.', disclose: 'Explain your reasoning in plain English. A modest, honest question may be more defensible than an ambitious one.',
+      oneLine: 'Turns hopeful sentences into precise questions.',
+      does: ['Lead the questioning about the research question, population, comparison and outcome.', 'Ask the obvious questions out loud, using action cards when they help.', 'Make sure the group agrees what it is actually trying to estimate before choosing methods.'],
+      materials: ['Three action cards', 'Private question toolkit (no clinical facts, side quest included)', 'The public case file and glossary', 'Pen and paper for notes'],
+      toolkit: true },
+    statistician2: { name: 'Statistician 2', subtitle: 'Data provenance and follow-up', colour: 'blue', aim: 'Find out what the records actually contain.', voice: '“What does a blank cell mean in this particular column?”', brief: 'Ask unlimited basic questions. Investigate date definitions, missingness, follow-up, data linkage and examples of patient histories.', private: 'Ask for a worked example of one ordinary patient from first appointment to last record. Notice every date that appears and ask what each one actually represents. Ask what a blank cell means before assuming it means “no”.', disclose: 'Ask for concrete examples rather than assuming a data dictionary tells the whole story.',
+      oneLine: 'Finds out what the records actually contain.',
+      does: ['Investigate dates, missing values, follow-up and where the data came from.', 'Ask for concrete examples: one patient, one row, one date.', 'Keep a running list of what is known, unknown and assumed.'],
+      materials: ['Three action cards', 'Private question toolkit (no clinical facts, side quest included)', 'The public case file and glossary', 'Pen and paper for notes'],
+      toolkit: true },
+    patient: { name: 'Patient representative / GM', subtitle: 'Runs the room and asks what matters', colour: 'coral', aim: 'Keep the discussion moving and insist that results mean something to patients.', voice: '“Wonderful. Another acronym. Does it mean I live longer?”', brief: 'You are the game master. Run the timer, deal cards, reveal public twists, keep private information with its recipient and lead the debrief. You are also an outspoken patient representative.', private: 'Your priority is survival that matters to people: absolute differences, uncertainty, time outside hospital, quality of life and relevance to older or less fit patients. Do not allow confident jargon to pass without explanation.', disclose: 'Ask for plain English and patient-facing outcomes. You may offer a hint if discussion stalls, but do not solve the problem for the group.',
+      oneLine: 'Outspoken, unimpressed by jargon. Also runs the game.',
+      does: ['Play an unimpressed, substantive patient representative inside the consultation.', 'Run the console: timer, cards, exhibits, twists and the debrief.', 'Keep the conversation moving without solving the problem for the group.'],
+      materials: ['The game master handbook (how to run the session)', 'Private patient representative sheet (character, phrases, side quest)', 'This console, on the one shared device', 'The public case file and glossary'],
+      gm: true },
+    clinicians: { name: 'Clinical team (combined)', subtitle: 'Professor and junior doctor in one role', colour: 'violet', aim: 'Balance research ambition with practical record knowledge.', voice: '“I agree with myself, although perhaps not on the date.”', brief: 'With four players, one person combines the professor and junior doctor roles. Switch between ambition and practical knowledge. The two statisticians and patient representative remain separate.', private: 'Use both clinician handbooks. Professor facts concern policy and treatment choice; junior facts concern data collection and dates.', disclose: 'Keep the two perspectives distinct. The patient representative remains game master.',
+      oneLine: 'Professor and junior doctor in one person.',
+      does: ['Switch between the professor (ambition, policy) and the junior doctor (records, dates).', 'Say which hat you are wearing if it helps the room.'],
+      materials: ['Both clinician handbooks (professor and junior doctor)', 'The public case file and glossary', 'Behaviour cards, shown to you privately by the game master'],
+      answers: [], unknown: [] }
   },
   handbooks: {
     professor: [
@@ -38,18 +74,18 @@ export const SCENARIO = {
     ],
     statistician1: [
       { id: 's1-estimand', title: 'Define the question', say: '“What contrast are we trying to estimate, for whom and over what horizon?”', meaning: 'An estimand states the target population, treatment strategies, outcome, follow-up and summary measure.', know: 'Do not choose a model before agreeing on the question and time zero.', reveal: 'Use throughout the consultation when the request is vague.' },
-      { id: 's1-causal', title: 'Association or causal effect?', say: '“What assumptions would let us interpret this contrast causally?”', meaning: 'An observational association is not automatically the effect of assigning treatment.', know: 'Treatment choice depends on fitness, prior response and calendar time. Some reasons are incompletely recorded.', reveal: 'When the professor asks for a causal claim.' },
-      { id: 's1-timeline', title: 'Time zero alignment', say: '“Are eligibility, treatment assignment and follow-up aligned?”', meaning: 'The starting point must make sense for everyone included in the comparison.', know: 'The new treatment often starts weeks or months after diagnosis. Some people die before they start.', reveal: 'When the group proposes an ever-treated comparison from diagnosis.' }
+      { id: 's1-causal', title: 'Association or causal effect?', say: '“What assumptions would let us interpret this contrast causally?”', meaning: 'An observational association is not automatically the effect of assigning treatment.', know: 'Ask whether the group is claiming that treated patients did better, or that treatment made them do better. These are different claims and need different evidence.', reveal: 'When the professor says the treatment “works”.' },
+      { id: 's1-timeline', title: 'Whose clock starts when?', say: '“What event starts the clock for each patient, and does that make sense for everyone in the comparison?”', meaning: 'Follow-up needs a starting point that is meaningful for every person being compared.', know: 'Ask for one example patient and walk through that patient’s clock from the first appointment onwards.', reveal: 'Whenever someone says “follow-up” without saying from when.' }
     ],
     statistician2: [
-      { id: 's2-missing', title: 'What does missing mean?', say: '“Is this blank because it was not measured, not recorded or not applicable?”', meaning: 'Different missing-data mechanisms have different implications.', know: 'Structured ECOG is only available from 2022; earlier clinical notes are incomplete.', reveal: 'When the group discusses baseline covariates.' },
-      { id: 's2-followup', title: 'Last known alive', say: '“What is the last date on which we know this person was alive?”', meaning: 'A blank death date does not mean a person is alive at the end of study.', know: 'Registry linkage is reliable for residents but not after emigration.', reveal: 'When the group proposes censoring or defines follow-up.' },
-      { id: 's2-progression', title: 'Event or detection date?', say: '“Was progression observed on that date, or did it happen on that date?”', meaning: 'When scans are intermittent, the true progression time may lie between scans.', know: 'Scan intervals differ between treatment groups.', reveal: 'When progression is proposed as the primary endpoint.' }
+      { id: 's2-missing', title: 'What does missing mean?', say: '“Is this blank because it was not measured, not recorded or not applicable?”', meaning: 'Different missing-data mechanisms have different implications.', know: 'Ask what each blank means for this variable and this period. A blank can mean none, not measured, not recorded or not applicable.', reveal: 'When the group starts relying on a variable.' },
+      { id: 's2-followup', title: 'Last known alive', say: '“What is the last date on which we know this person was alive?”', meaning: 'A blank death date does not mean a person is alive at the end of study.', know: 'Ask what the last date in the record really is: last visit, last contact, or the last time anyone checked.', reveal: 'When the group talks about the end of follow-up.' },
+      { id: 's2-progression', title: 'Event or detection date?', say: '“Was progression observed on that date, or did it happen on that date?”', meaning: 'When scans are intermittent, the true progression time may lie between scans.', know: 'Ask how and how often the event is checked for, and whether that is the same for everyone.', reveal: 'When an outcome other than death is proposed.' }
     ],
     patient: [
-      { id: 'pt-outcome', title: 'An outcome that matters', say: '“Are we studying longer lives or better-looking scans?”', meaning: 'Overall survival, progression and quality of life are different outcomes.', know: 'Quality-of-life data are not routinely collected in this database.', reveal: 'When the team describes what “works” means.' },
-      { id: 'pt-absolute', title: 'Absolute benefit', say: '“How likely am I to be alive next Christmas?”', meaning: 'Patients need absolute risks or survival probabilities at a meaningful time horizon, with uncertainty.', know: 'A hazard ratio alone does not answer an individual probability question.', reveal: 'When the professor asks for one number.' },
-      { id: 'pt-uncertainty', title: 'Say what is unknown', say: '“Can you tell me what you do not know?”', meaning: 'Clear limitations help people understand how much confidence to place in the result.', know: 'Cause of death is incomplete and follow-up is uncertain for some people.', reveal: 'During interpretation and debrief.' }
+      { id: 'pt-outcome', title: 'An outcome that matters', say: '“Are we studying longer lives or better-looking scans?”', meaning: 'Overall survival, progression and quality of life are different outcomes.', know: 'You want to know whether people live longer and live better. A better-looking scan matters only if someone can explain why it matters to a patient.', reveal: 'When the team describes what “works” means.' },
+      { id: 'pt-absolute', title: 'Absolute benefit', say: '“How likely am I to be alive next Christmas?”', meaning: 'Patients need absolute risks or survival probabilities at a meaningful time horizon, with uncertainty.', know: 'Relative statements are hard to use. You want “out of 100 people like me, how many…” at a time you can picture.', reveal: 'When the professor asks for one number.' },
+      { id: 'pt-uncertainty', title: 'Say what is unknown', say: '“Can you tell me what you do not know?”', meaning: 'Clear limitations help people understand how much confidence to place in the result.', know: 'You prefer honest uncertainty to confident numbers. Ask what could change the answer and what the team would still not know.', reveal: 'During interpretation and debrief.' }
     ]
   },
   behaviourCards: [
@@ -97,23 +133,30 @@ export const SCENARIO = {
     ['q20','“What would change your mind?”','Name a diagnostic, sensitivity analysis or data check that could alter the conclusion.']
   ].map(([id,prompt,move])=>({id,prompt,move})),
   twists: [
-    ['t01','Crossing curves','The preliminary Kaplan–Meier sketch appears to cross at around eight months.','Treat this as a prompt to examine time-varying patterns and the proportional-hazards assumption. Do not infer a causal mechanism from a sketch.'],
+    ['t01','Crossing curves','new-information','The preliminary Kaplan–Meier sketch appears to cross at around eight months.','Treat this as a prompt to examine time-varying patterns and the proportional-hazards assumption. Do not infer a causal mechanism from a sketch.'],
+    ['t09','Cause-specific survival requested','change-of-question','The hospital board asks whether the analysis could concentrate on deaths from lung cancer, which sounds more specific.','Ask the clinicians what the records can support. Do not invent a cause-of-death field that the handbooks do not describe.'],
+    ['t03','Eligibility guidance changed','new-information','The hospital revised its eligibility guidance in 2022.','Calendar time may affect both treatment choice and prognosis.'],
+    ['t04','Missing treatment starts','new-information','Exact treatment start is missing for a subset of patients, although prior notes may contain partial information.','Decide whether targeted chart review is worth the effort and how uncertainty will be handled.'],
+    ['t05','The question changes','change-of-question','The professor now wants to claim that the treatment causes longer survival.','State what additional design assumptions and evidence a causal interpretation requires.'],
+    ['t06','Immature follow-up','new-information','The newest treatment cohort has limited follow-up, although the board still requests five-year survival.','Choose a time horizon supported by the data; do not extrapolate by enthusiasm.'],
+    ['t10','Pharmacy records found','new-information','The hospital pharmacy has located dispensing records for the new drug. They may give more precise start dates than the clinic notes, but only for some patients.','Decide whether the records are worth using and how to describe patients without a pharmacy date.'],
+    ['t11','A reviewer suggests progression','change-of-question','A reviewer asks whether progression-free survival would be a better primary outcome than overall survival.','Ask what progression means in these records, how it is observed, and whether patients would care.']
+  ].map(([id,title,kind,prompt,move])=>({id,title,kind,prompt,move})),
+  // Twists revised for the guided-play release. Saved sessions may still record these ids, so their
+  // original wording is kept here for the dealt-card history only; they are never dealt again.
+  legacyTwists: [
     ['t02','Incomplete cause of death','The registry linkage is reliable for dates of death, but cause of death is incomplete.','Reconsider whether overall survival is the most defensible primary outcome.'],
-    ['t03','Eligibility guidance changed','The hospital revised its eligibility guidance in 2022.','Calendar time may affect both treatment choice and prognosis.'],
-    ['t04','Missing treatment starts','Exact treatment start is missing for a subset of patients, although prior notes may contain partial information.','Decide whether targeted chart review is worth the effort and how uncertainty will be handled.'],
-    ['t05','The question changes','The professor now wants to claim that the treatment causes longer survival.','State what additional design assumptions and evidence a causal interpretation requires.'],
-    ['t06','Immature follow-up','The newest treatment cohort has limited follow-up, although the board still requests five-year survival.','Choose a time horizon supported by the data; do not extrapolate by enthusiasm.'],
     ['t07','Switching is common','Several patients in the old-treatment group later received the new drug.','Clarify whether the target is an initial-treatment strategy or an as-treated contrast.'],
     ['t08','Scan schedules differ','The team confirms that scan frequency differed between treatment groups throughout the period.','Progression dates may reflect detection processes as well as disease processes.']
   ].map(([id,title,prompt,move])=>({id,title,prompt,move})),
   actionCards: [
-    ['The Stupid Question','Ask an obvious basic question that the room has been avoiding.'],
-    ['Explain It to Me','Ask another player to explain a term in plain English.'],
-    ['Show Me the Data','Request one of the synthetic evidence exhibits.'],
-    ['Draw the Timeline','Ask the group to map one person’s diagnosis, eligibility, treatment, scans and follow-up.'],
-    ['Challenge the Assumption','Ask what evidence supports a key assumption.'],
-    ['Translate the Result','Ask for a patient-facing absolute measure and its uncertainty.']
-  ].map(([title,text],i)=>({id:`a0${i+1}`,title,text})),
+    ['The Stupid Question','Ask an obvious basic question that the room has been avoiding.','“I’m playing The Stupid Question. What exactly do we mean by that?”','The clinicians answer plainly, in a sentence or two. Nobody may call the question stupid.','Statistician 1'],
+    ['Explain It to Me','Ask another player to explain a term in plain English.','“I’m playing Explain It to Me. What does that abbreviation mean?”','The player explains it without using another unexplained term. The patient representative judges whether it was plain English.','Statistician 2'],
+    ['Show Me the Data','Request one of the synthetic evidence exhibits.','“I’m playing Show Me the Data. May we see a few real rows?”','The game master shows one exhibit on the console, or hands over the printed copy. Look at what the fields mean; do not calculate.','Statistician 2'],
+    ['Draw the Timeline','Ask the group to map one person’s diagnosis, eligibility, treatment, scans and follow-up.','“I’m playing Draw the Timeline. Can we draw one patient, start to finish?”','A statistician draws on paper while the clinicians dictate one patient’s history, date by date. Dates that nobody knows are marked with a question mark.','Statistician 2'],
+    ['Challenge the Assumption','Ask what evidence supports a key assumption.','“I’m playing Challenge the Assumption. What makes us believe that?”','The speaker must say what supports the claim, or admit that it is an assumption. Either answer goes in the notes.','Statistician 1'],
+    ['Translate the Result','Ask for a patient-facing absolute measure and its uncertainty.','“I’m playing Translate the Result. What would this mean for 100 patients like the one in front of you?”','The group rephrases the result for the patient representative, who says whether it was clear.','Statistician 1']
+  ].map(([title,text,say,effect,holder],i)=>({id:`a0${i+1}`,title,text,say,effect,holder})),
   sideQuests: [
     {role:'professor',title:'The Prior Paper',task:'Mention a previous paper three times and obtain a Kaplan–Meier sketch.'},
     {role:'junior',title:'A Gentle Correction',task:'Correct three factual statements and explain three clinical abbreviations when asked.'},
@@ -123,30 +166,21 @@ export const SCENARIO = {
   ],
   glossary: [
     ['Adverse event','An unwanted health problem occurring during or after treatment; it is not automatically caused by treatment.'],
+    ['CT scan','An imaging scan (computed tomography) used to see tumours and how they change.'],
     ['Censoring','The event has not been observed by the last time the person is known to be under observation.'],
     ['Comorbidity','Another health condition present alongside the main disease.'],
     ['Competing risk','An event that prevents the event of interest from occurring or being observed, such as death before cancer progression.'],
-    ['Complete response','No detectable disease by the stated response criteria; it does not necessarily mean cure.'],
-    ['Confounding by indication','People receive treatment partly because of their health or prognosis, which also predicts the outcome.'],
-    ['Contraindication','A reason a treatment should not be given to a particular person.'],
-    ['CT','Computed tomography: an imaging scan using X-rays.'],
-    ['ECOG','A scale describing functional status, from 0 (fully active) to 4 (completely disabled).'],
-    ['Hazard ratio','A relative comparison of instantaneous event rates under a model; it is not an individual probability or a risk ratio.'],
-    ['Histology','Examination of tissue to identify the type of cancer.'],
-    ['Immortal time bias','A period during which a person must remain alive to be classified as exposed, creating a misleading survival advantage.'],
-    ['Kaplan–Meier curve','A step-shaped estimate of survival over time, accounting for right censoring under assumptions.'],
-    ['Landmark analysis','An analysis that defines exposure at a chosen time point and studies those alive and eligible then; it changes the target population.'],
-    ['MDT','Multidisciplinary team: clinicians from different specialties discussing a patient’s care.'],
-    ['Median survival','The time by which half the group is estimated to have experienced the event.'],
-    ['Overall survival','Time from a defined starting point until death from any cause.'],
-    ['Partial response','A reduction in measurable disease that does not meet the definition of complete response.'],
-    ['Palliative treatment','Treatment intended to relieve symptoms or control disease, not necessarily to cure it.'],
-    ['Positivity','Each type of eligible person must have a non-zero chance of receiving each strategy being compared.'],
-    ['Progression','Worsening of disease according to stated clinical or imaging criteria.'],
-    ['RECIST','Standardised criteria for assessing tumour response or progression on imaging.'],
-    ['RMST','Restricted mean survival time: average event-free time accumulated up to a specified horizon.'],
-    ['Target trial','A clearly specified hypothetical randomised trial that an observational analysis aims to emulate.'],
-    ['Time zero','The common starting point for eligibility, treatment assignment and follow-up.'],
+    ['Complete response','No remaining sign of the tumour on scans. It is not the same as cure.'],
+    ['Contraindication','A reason why a treatment should not be given to a particular person.'],
+    ['ECOG performance status','A 0–4 score of how active and independent a person is: 0 fully active, 1 restricted in strenuous activity, 2 able to self-care but unable to work, 3 limited self-care, 4 completely disabled.'],
+    ['First-line / second-line','First-line is the initial treatment in a disease setting; second-line is a later treatment, usually after the first has stopped working.'],
+    ['Histology','Examination of tissue under a microscope to identify the type of cancer.'],
+    ['MDT','Multidisciplinary team: the clinicians who meet to discuss a patient’s diagnosis and treatment options.'],
+    ['Palliative treatment','Treatment aimed at controlling disease and symptoms rather than curing. It does not necessarily mean end-of-life care.'],
+    ['Partial response','The tumour has shrunk by a defined amount, but has not disappeared.'],
+    ['Progression','The cancer has grown or spread according to a standard definition, usually seen on a scan.'],
+    ['RECIST','A standard set of rules for judging tumour response or progression on scans.'],
+    ['Toxicity','Harmful effects of treatment, such as fatigue, inflammation or hospital admission.'],
     ['Treatment-naive','Not previously treated with a specified therapy or treatment class; the specification matters.']
   ].map(([term,meaning])=>({term,meaning})),
   exhibits: [
@@ -163,6 +197,15 @@ export const SCENARIO = {
     'Who is still under observation at the time horizon the professor wants?',
     'Which facts changed the question, and which merely changed how well it can be measured?'
   ],
+  openingQuestion: '“Professor, perhaps you could start by explaining what you want to investigate?”',
+  sceneExtras: {
+    consult1: {
+      stall: ['Ask the junior doctor to describe the clinical pathway of a typical patient, from first appointment to last record.']
+    },
+    consult2: {
+      stall: ['Ask the statisticians what has changed in their plan since the break, even if the answer is “nothing”.']
+    }
+  },
   sideQuestHints: 'Side quests are private role-play prompts, not objectives to optimise. Reveal them after the session; completing none is perfectly acceptable.',
   finalPlanFields: [
     ['question','Research question and estimand','What contrast are we trying to estimate, for whom and over what horizon?'],
