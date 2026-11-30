@@ -47,7 +47,11 @@ function setView(name) {
 function navigate(hash) { if (location.hash !== hash) history.pushState(null, '', hash); route(); }
 function loadSaved() {
   const saved = sanitiseSession(safeStorageGet());
-  return saved && Array.isArray(saved.roles) && saved.roles.length >= 4 ? saved : null;
+  if (!saved || !Array.isArray(saved.roles) || saved.roles.length < 4) return null;
+  // A recovered session may name twists that this scenario version no longer deals; drop them so they
+  // cannot occupy a preparation slot or render an empty panel.
+  saved.preparedTwists = (saved.preparedTwists || []).filter(id => SCENARIO.twists.some(twist => twist.id === id));
+  return saved;
 }
 function updatePlayerFields() {
   const n = Number($('#player-count').value);
@@ -303,7 +307,8 @@ function sceneAction(button) {
   const action = button.dataset.action;
   if (action === 'draw') showCard(button.dataset.deck, drawCard(button.dataset.deck));
   else if (action === 'prepareTwist') {
-    if ((state.preparedTwists || []).length >= 2) { ui.notice = 'Two twists are already prepared. That is plenty.'; }
+    const prepared = (state.preparedTwists || []).filter(id => SCENARIO.twists.some(twist => twist.id === id));
+    if (prepared.length >= 2) { ui.notice = 'Two twists are already prepared. That is plenty.'; }
     else {
       const kind = button.dataset.kind;
       const revealed = (state.dealtCards || []).filter(item => item.deck === 'twists').map(item => item.cardId);

@@ -113,3 +113,19 @@ test('hiding a card clears both interfaces, survives reload, and the public stag
   assert.equal(await evaluate("!!document.querySelector('.scene-stage')"), false);
   assert.equal(await evaluate("!!document.querySelector('.scene-say')"), true);
 });
+
+test('a recovered session drops prepared twists that this scenario version no longer deals', opts, async t => {
+  const { evaluate, load, delay } = await openApp(t);
+  await load('');
+  await evaluate("document.querySelector('#new-game-button').click()");
+  await evaluate("document.querySelector('#create-session').click()");
+  await delay(120);
+  await evaluate("(() => { const key = 'sots-session-v1'; const s = JSON.parse(localStorage.getItem(key)); s.preparedTwists = ['t02', 't07']; localStorage.setItem(key, JSON.stringify(s)); })()");
+  await load('#game');
+  await delay(300);
+  assert.equal(await evaluate("!!document.querySelector('.prepared-twist')"), false, 'a stale id must not render an empty prepared panel');
+  assert.equal(await evaluate("!!document.querySelector('.scene-panel h4')?.textContent.includes('Prepared twists')"), false);
+  await evaluate("document.querySelector('[data-check=\"0\"]')?.click()");
+  await delay(100);
+  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem('sots-session-v1')).preparedTwists"), []);
+});

@@ -95,8 +95,9 @@ function renderOutput(state, ctx, ui) {
     if (card) parts.push(renderCardReveal(state.currentCard.deck, card, ctx, { scene: true }));
   }
   const { scenario } = ctx;
-  if ((state.preparedTwists || []).length) {
-    const twists = state.preparedTwists.map(id => scenario.twists.find(t => t.id === id)).filter(Boolean);
+  const prepared = (state.preparedTwists || []).map(id => scenario.twists.find(t => t.id === id)).filter(Boolean);
+  if (prepared.length) {
+    const twists = prepared;
     parts.push(`<div class="scene-panel"><h4>Prepared twists <span class="pill pill-private">GAME MASTER ONLY</span></h4><p class="small-muted">Kept collapsed so the screen can be handed over. Open one only when you are ready to use it. Do not read these aloud before Act VI.</p>${twists.map(t => `<details class="prepared-twist" data-details="prepared:${esc(t.id)}"><summary><strong>${esc(t.title)}</strong> <em>${esc(KIND_LABEL[t.kind] || '')}</em> <span class="reveal-hint">Reveal privately</span></summary><div class="prepared-twist-body"><p class="pill pill-private">PRIVATE · DO NOT TURN THE SCREEN</p><p>${esc(t.prompt)}</p><p class="small-muted">${esc(t.move)}</p><button class="text-button" type="button" data-action="unprepare-twist" data-id="${esc(t.id)}">Put back</button></div></details>`).join('')}</div>`);
   }
   const open = ui.open || {};
